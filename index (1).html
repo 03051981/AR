@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Strumenti</title>
+    <title> 🕯️ 🌟 🔔 Strumenti 🎄 🎅 ❄️</title>
     <style>
         *{margin:0;padding:0;box-sizing:border-box}
         body{
@@ -33,7 +33,7 @@
             padding:14px;
             border-radius:12px;
             border:2px solid #cbd5e1;
-            font-size:16px; /* 16px evita lo zoom automatico su iPhone */
+            font-size:16px;
             font-weight:600;
             outline:none;
             transition:.2s;
@@ -66,6 +66,8 @@
             font-size:15px;
             line-height:1.3;
             word-wrap:break-word;
+            border:none;
+            cursor:pointer;
         }
         .btn:hover{transform:translateY(-2px);box-shadow:0 10px 20px rgba(0,0,0,.15)}
         .btn-wrapper img{
@@ -75,6 +77,43 @@
             max-width:300px;
             height:auto;
             border-radius:8px;
+        }
+
+        /* --- MODALE PASSWORD --- */
+        .modal-overlay{
+            display:none;
+            position:fixed;
+            inset:0;
+            background:rgba(0,0,0,0.65);
+            justify-content:center;
+            align-items:center;
+            padding:16px;
+            z-index:1000;
+        }
+        .modal-box{
+            background:#e2e8f0;
+            padding:24px;
+            border-radius:12px;
+            width:100%;
+            max-width:380px;
+            box-shadow:0 20px 50px rgba(0,0,0,0.35);
+        }
+        .modal-box h2{
+            font-size:20px;
+            color:#1e293b;
+            margin-bottom:12px;
+        }
+        .modal-actions{
+            display:flex;
+            gap:10px;
+            margin-top:14px;
+        }
+        .pwd-error{
+            display:none;
+            color:#e60000;
+            font-size:13px;
+            font-weight:700;
+            margin-top:8px;
         }
 
         /* --- FIX SMARTPHONE --- */
@@ -98,7 +137,7 @@
 <body>
 
 <div class="card">
-    <h1>Strumenti</h1>
+    <h1> 🕯️ 🌟 🔔 Strumenti 🎄 🎅 ❄️ </h1>
 
     <div class="search-container">
         <label class="small" for="searchInput">Cerca tra i pulsanti e il menù:</label>
@@ -107,10 +146,11 @@
 
     <div>
         <label class="small">Vai a:</label>
-        <select id="menuSelect" onchange="if(this.value) window.location.href=this.value">
+        <select id="menuSelect" onchange="gestisciSelezione(this)">
             <option value="">--------------</option>
-            <option value="https://drive.google.com/drive/folders/1p5gxTY4cczRXKAkClh05KEW4Br9SkWuI?usp=sharing">Salute Roberto</option>
+            <option value="https://drive.google.com/drive/folders/1p5gxTY4cczRXKAkClh05KEW4Br9SkWuI?usp=sharing" data-protetto="true">Salute Roberto</option>
             <option value="Matrix ha te.html">Matrix</option>
+            <option value="Chrome_Preferiti_Pagina_2026-12-16.html" data-protetto="true">Preferiti</option>
             <option value="copia appunti.html">CDC</option>
             <option value="https://www.carloacutis.com/it/association">Carlo Acutis</option>
             <option value="Bibbia.pdf">Bibbia</option>
@@ -120,18 +160,19 @@
             <option value="MEC. - Contatti e orari.pdf">Comunicazione Salesiani</option>
             <option value="Contatti Coca-Cola HBC.pdf">Comunicazione Coca-Cola HBC.pdf</option>
             <option value="https://www.coca-colahellenic.ethicspoint.com">Speak-up Coca-Cola HBC segnalazioni</option>
-            <option value="Contatti HR.pdf">Contatti Coca-Cola</option>
-            <option value="Numeri interni CCHBC.pdf">Numeri interni Coca-Cola</option>
+            <option value="Contatti HR.pdf" data-protetto="true">Contatti Coca-Cola</option>
+            <option value="Numeri interni CCHBC.pdf" data-protetto="true">Numeri interni Coca-Cola</option>
             <option value="https://cchellenic.sharepoint.com/_layouts/15/FileBrowser.aspx?view=0&id=%2Fsites%2Fmanutentorielettrici%2FShared%20Documents&listurl=%2Fsites%2Fmanutentorielettrici%2FShared%20Documents">Onedrive Coca-Cola</option>
             <option value="https://www.vigilfuoco.it/sites/default/files/2023-10/dispensa%20for3%20finale.pdf">Corso antincendio liv3 - Coca-Cola</option>
             <option value="portale_studio_antincendio_livello_3_3_for.html">Riassunto Corso antincendio liv3 - Coca-Cola</option>
             <option value="modulo 1.html">Riassunto Corso Completo antincendio liv3 - Coca-Cola</option>
             <option value="guida_interattiva_cei_11_27_e_sicurezza_elettrica (1).html">Corso PES-PAV</option>
-            <option value="https://drive.google.com/file/d/1e4THVme2jgkQWfhwvSEk3cRTHrLH56Rv/view?usp=sharing">Batch connessioni</option>
+            <option value="https://drive.google.com/file/d/1e4THVme2jgkQWfhwvSEk3cRTHrLH56Rv/view?usp=sharing" data-protetto="true">Batch connessioni</option>
         </select>
     </div>
 
     <div class="btns">
+         <div class="btn-wrapper"><a href="conto-alla-rovescia-di-natale.html" class="btn" style="background:#FF0000;color:#FFA200">Quanto manca a Natale ???</a></div>
         <div class="btn-wrapper"><a href="Configurazione Connessioni di Albiero Robertov0_2.html" class="btn" style="background:#e60000;color:#ffffff">Configurazione Connessioni con file batch</a></div>
         <div class="btn-wrapper"><a href="calcolo tempo.HTML" class="btn" style="background:#ebee20;color:#0a0a0a">Calcolo tempo</a></div>
         <div class="btn-wrapper"><a href="Crea pagine Web pulsanti e tendina.HTML" class="btn" style="background:#112aee;color:#f0eaea">Crea pagine Web pulsanti e tendina</a></div>
@@ -148,15 +189,77 @@
             <img id="img2" src="materie scolastiche.jpg">
         </div>
 
-        <div class="btn-wrapper">
-            <a href="MEC. - Contatti e orari.pdf" class="btn" style="background:#36B3BA;color:#EB2617">Comunicazione Salesiani</a>
-        </div>
-         <div class="btn-wrapper"><a href="modulo 1.html" class="btn" style="background:#14317D;color:#FFFFFF">Corso completo antincendio</a></div>
+        
+           <div class="btn-wrapper"><a href="MEC. - Contatti e orari.pdf" class="btn" style="background:#36B3BA;color:#EB2617">Comunicazione Salesiani</a></div>
+        <div class="btn-wrapper"><button type="button" onclick="navigator.clipboard.writeText('VRCF010008')" class="btn" style="background:#64C41F;color:#080807">Codice Meccanografico Salesiani SFP</button></div>
+        <div class="btn-wrapper"><a href="modulo 1.html" class="btn" style="background:#14317D;color:#FFFFFF">Corso completo antincendio</a></div>
         <div class="btn-wrapper"><a href="convertitore icona base64.html" class="btn" style="background:#F2723A;color:#050505">Coverti in icona base64 </a></div>
+        <div class="btn-wrapper"><a href="R_Calendari_57-2027.pdf" class="btn" style="background:#EB2617;color:#080807">Turni 5/2 2027</a></div>
+        <div class="btn-wrapper"><a href="R_Calendari_67_77_2027.pdf" class="btn" style="background:#CC1C0C;color:#080807">Turni 6/2 e 7/7 2027</a></div>
+    </div>
+</div>
+
+<!-- Finestra modale password -->
+<div id="passwordModal" class="modal-overlay" onclick="if(event.target===this) chiudiModalePassword()">
+    <div class="modal-box">
+        <h2>Accesso riservato</h2>
+        <label class="small" for="pwdInput">Inserisci la password:</label>
+        <input type="password" id="pwdInput" class="search-input" placeholder="Password..." onkeydown="if(event.key==='Enter') verificaPassword(); if(event.key==='Escape') chiudiModalePassword();">
+        <div id="pwdError" class="pwd-error">Password errata. Riprova.</div>
+        <div class="modal-actions">
+            <button type="button" class="btn" style="background:#64748b;color:#fff" onclick="chiudiModalePassword()">Annulla</button>
+            <button type="button" class="btn" style="background:#e60000;color:#fff" onclick="verificaPassword()">Accedi</button>
+        </div>
     </div>
 </div>
 
 <script>
+const PASSWORD_CORRETTA = "bnm"; // Cambia qui la tua password
+let urlDestinazione = "";
+
+function gestisciSelezione(select) {
+    const opzione = select.options[select.selectedIndex];
+    const url = select.value;
+    if (!url) return;
+
+    if (opzione.dataset.protetto === "true") {
+        urlDestinazione = url;
+        select.value = "";
+        apriModalePassword();
+    } else {
+        window.location.href = url;
+    }
+}
+
+function apriModalePassword() {
+    const modal = document.getElementById("passwordModal");
+    const input = document.getElementById("pwdInput");
+    const errore = document.getElementById("pwdError");
+    errore.style.display = "none";
+    input.value = "";
+    modal.style.display = "flex";
+    setTimeout(() => input.focus(), 50);
+}
+
+function chiudiModalePassword() {
+    document.getElementById("passwordModal").style.display = "none";
+    urlDestinazione = "";
+}
+
+function verificaPassword() {
+    const input = document.getElementById("pwdInput");
+    const errore = document.getElementById("pwdError");
+    if (input.value === PASSWORD_CORRETTA) {
+        const target = urlDestinazione;
+        chiudiModalePassword();
+        window.location.href = target;
+    } else {
+        errore.style.display = "block";
+        input.value = "";
+        input.focus();
+    }
+}
+
 function filtrarContenuto() {
     const query = document.getElementById('searchInput').value.toLowerCase().trim();
     const btnWrappers = document.querySelectorAll('.btn-wrapper');
