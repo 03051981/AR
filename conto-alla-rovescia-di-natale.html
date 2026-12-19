@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      const target = params.get("hatch_target");
+      if (target === "tv" || target === "charm" || target === "display_glasses") root.dataset.hatchTarget = target;
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+  </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Conto alla rovescia in italiano verso la mezzanotte di Natale, con presepe e neve che cade." />
+    <link rel="icon" href="data:," />
+    <title>Conto alla rovescia di Natale</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        --ink: #fffaf0;
+        --gold: #f4b942;
+      }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        overflow: hidden;
+        color: var(--ink);
+        font-family: "Avenir Next", Avenir, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+        background:
+          radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,.55) 50%, transparent 51%),
+          radial-gradient(1px 1px at 84% 12%, rgba(255,255,255,.5) 50%, transparent 51%),
+          radial-gradient(1.5px 1.5px at 92% 42%, rgba(255,255,255,.4) 50%, transparent 51%),
+          radial-gradient(1px 1px at 6% 62%, rgba(255,255,255,.4) 50%, transparent 51%),
+          radial-gradient(120% 90% at 50% 0%, #35322b 0%, #23211c 55%, #171611 100%);
+      }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; margin: -1px;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+      }
+
+      /* ---------- Scena principale ---------- */
+      .stage {
+        position: relative;
+        margin: 0 auto;
+        height: 100dvh;
+        width: min(100vw, calc(100dvh * 0.5625));
+        container-type: inline-size;
+        overflow: hidden;
+        background: #24221d;
+        box-shadow: 0 0 90px rgba(0,0,0,.65);
+      }
+      .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      #snow {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 3;
+      }
+      .star-glow { animation: twinkle 3.6s ease-in-out infinite; transform-origin: 360px 112px; }
+      @keyframes twinkle {
+        0%, 100% { opacity: .75; transform: scale(1); }
+        50% { opacity: 1; transform: scale(1.06); }
+      }
+
+      /* ---------- Conto alla rovescia ---------- */
+      .countdown {
+        position: absolute; z-index: 2;
+        left: 0; right: 0; top: 23.5%;
+        padding: 4.5cqw 6cqw 5cqw;
+        text-align: center;
+        background: linear-gradient(180deg, rgba(22,19,14,.30), rgba(22,19,14,.46) 22%, rgba(22,19,14,.46) 78%, rgba(22,19,14,.30));
+        border-top: 1px solid rgba(255,250,240,.10);
+        border-bottom: 1px solid rgba(255,250,240,.10);
+        text-shadow: 0 2px 14px rgba(0,0,0,.55);
+      }
+      .countdown p { margin: 0; line-height: 1.16; font-weight: 300; letter-spacing: .01em; }
+      .countdown .days { font-size: 64px; font-size: clamp(40px, 12.5cqw, 92px); }
+      .countdown .hours { font-size: 38px; font-size: clamp(24px, 7.4cqw, 54px); margin-top: .12em; }
+      .countdown .seconds { font-size: 28px; font-size: clamp(18px, 5.4cqw, 40px); margin-top: .18em; opacity: .94; }
+      .countdown .num { font-weight: 400; font-variant-numeric: tabular-nums; }
+      .christmas { display: none; }
+      .christmas .merry { font-size: 56px; font-size: clamp(36px, 11cqw, 80px); font-weight: 400; }
+      .christmas .sub { font-size: 24px; font-size: clamp(16px, 4.6cqw, 34px); margin-top: .35em; opacity: .92; }
+      body.is-christmas .lines { display: none; }
+      body.is-christmas .christmas { display: block; }
+
+      /* ---------- Widget ---------- */
+      .widget { display: none; }
+      html[data-hatch-view="widget"] body { padding-bottom: 0; }
+      html[data-hatch-view="widget"] .stage { display: none; }
+      html[data-hatch-view="widget"] .widget {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 2px; width: 100vw; height: 100dvh; padding: 16px 24px; text-align: center;
+        background: radial-gradient(120% 100% at 50% 0%, #38342b 0%, #23211c 70%);
+        color: var(--ink);
+      }
+      .widget .w-star { width: 34px; height: 34px; margin-bottom: 2px; }
+      .widget p { margin: 0; line-height: 1.2; font-weight: 300; }
+      .widget .w-days { font-size: 30px; line-height: 34px; font-weight: 500; }
+      .widget .w-hours { font-size: 14px; line-height: 20px; opacity: .92; }
+      .widget .w-seconds { font-size: 13px; line-height: 18px; opacity: .8; }
+      .widget .num { font-variant-numeric: tabular-nums; }
+      html[data-hatch-size="small"] .widget .w-seconds,
+      html[data-hatch-size="watch"] .widget .w-seconds,
+      html[data-hatch-size="watch_round"] .widget .w-seconds { display: none; }
+      html[data-hatch-size="large"] .widget .w-star { width: 64px; height: 64px; }
+      html[data-hatch-size="large"] .widget .w-days { font-size: 48px; line-height: 52px; }
+      html[data-hatch-size="large"] .widget .w-hours { font-size: 22px; line-height: 28px; }
+      html[data-hatch-size="large"] .widget .w-seconds { font-size: 16px; line-height: 22px; }
+      html[data-hatch-size="watch"] .widget,
+      html[data-hatch-size="watch_round"] .widget { background: #000; padding: 24px; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .star-glow { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="stage" aria-label="Conto alla rovescia di Natale">
+      <svg class="scene" viewBox="0 0 720 1280" preserveAspectRatio="xMidYMid slice" role="img"
+           aria-label="Presepe innevato di notte: stella dorata sopra la capanna, Maria in preghiera, Giuseppe, Gesù Bambino nella mangiatoia e due pecorelle.">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2e2c27"/>
+            <stop offset=".45" stop-color="#26241f"/>
+            <stop offset="1" stop-color="#1e1c17"/>
+          </linearGradient>
+          <linearGradient id="thatch" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d3ab72"/>
+            <stop offset=".55" stop-color="#b98d55"/>
+            <stop offset="1" stop-color="#8a653c"/>
+          </linearGradient>
+          <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e0bd85"/>
+            <stop offset="1" stop-color="#c9a26a"/>
+          </linearGradient>
+          <radialGradient id="starGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#ffd968" stop-opacity=".85"/>
+            <stop offset=".45" stop-color="#f4b942" stop-opacity=".32"/>
+            <stop offset="1" stop-color="#f4b942" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="babyGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#ffdf8e" stop-opacity=".75"/>
+            <stop offset="1" stop-color="#ffdf8e" stop-opacity="0"/>
+          </radialGradient>
+          <path id="spark" d="M0,-14 C2,-4 4,-2 14,0 C4,2 2,4 0,14 C-2,4 -4,2 -14,0 C-4,-2 -2,-4 0,-14 Z"/>
+        </defs>
+
+        <!-- Cielo -->
+        <rect width="720" height="1280" fill="url(#sky)"/>
+        <g fill="#ffffff">
+          <use href="#spark" transform="translate(105 82) scale(.9)" opacity=".95"/>
+          <use href="#spark" transform="translate(618 66) scale(.75)" opacity=".9"/>
+          <use href="#spark" transform="translate(560 168) scale(.55)" opacity=".8"/>
+          <use href="#spark" transform="translate(150 190) scale(.5)" opacity=".75"/>
+          <use href="#spark" transform="translate(52 300) scale(.6)" opacity=".7"/>
+          <use href="#spark" transform="translate(672 300) scale(.65)" opacity=".7"/>
+          <circle cx="215" cy="60" r="4"/><circle cx="490" cy="48" r="3.5"/>
+          <circle cx="70" cy="160" r="3"/><circle cx="655" cy="185" r="4"/>
+          <circle cx="300" cy="150" r="3"/><circle cx="435" cy="140" r="3"/>
+        </g>
+
+        <!-- Stella cometa -->
+        <g class="star-glow">
+          <circle cx="360" cy="112" r="118" fill="url(#starGlow)"/>
+          <g stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".9">
+            <line x1="360" y1="18" x2="360" y2="42"/>
+            <line x1="272" y1="48" x2="290" y2="66"/>
+            <line x1="448" y1="48" x2="430" y2="66"/>
+            <line x1="248" y1="112" x2="276" y2="112"/>
+            <line x1="472" y1="112" x2="444" y2="112"/>
+            <line x1="282" y1="178" x2="298" y2="162"/>
+            <line x1="438" y1="178" x2="422" y2="162"/>
+          </g>
+          <polygon fill="#f7b731" stroke="#e09a1f" stroke-width="3" stroke-linejoin="round"
+            points="360,52 376,94 420,96 386,124 397,168 360,142 323,168 334,124 300,96 344,94"/>
+        </g>
+
+        <!-- Interno della capanna -->
+        <polygon points="30,1280 30,640 360,440 690,640 690,1280" fill="#25211a"/>
+        <rect x="24" y="640" width="38" height="520" fill="#574b3d"/>
+        <rect x="658" y="640" width="38" height="520" fill="#574b3d"/>
+        <rect x="343" y="438" width="34" height="190" fill="#5d5142"/>
+        <rect x="0" y="612" width="720" height="54" fill="#6d6252"/>
+        <rect x="0" y="612" width="720" height="10" fill="#7d7160"/>
+
+        <!-- Tetto di paglia -->
+        <path d="M-24,552 Q110,332 360,212 Q610,332 744,552 Q565,468 360,452 Q155,468 -24,552 Z" fill="url(#thatch)"/>
+        <g fill="none" stroke="#8a653c" stroke-width="5" stroke-linecap="round" opacity=".55">
+          <path d="M60,500 Q180,340 330,252"/>
+          <path d="M140,512 Q240,372 352,282"/>
+          <path d="M660,500 Q540,340 390,252"/>
+          <path d="M580,512 Q480,372 368,282"/>
+          <path d="M235,500 Q300,400 356,322"/>
+          <path d="M485,500 Q420,400 364,322"/>
+        </g>
+        <g fill="none" stroke="#e6c48c" stroke-width="4" stroke-linecap="round" opacity=".6">
+          <path d="M100,478 Q210,336 338,242"/>
+          <path d="M620,478 Q510,336 382,242"/>
+          <path d="M300,472 Q332,392 358,330"/>
+          <path d="M420,472 Q388,392 362,330"/>
+        </g>
+
+        <!-- Terreno -->
+        <path d="M0,1128 Q360,1078 720,1128 L720,1280 L0,1280 Z" fill="url(#ground)"/>
+        <g fill="#b98f56" opacity=".5">
+          <ellipse cx="120" cy="1195" rx="26" ry="8"/><ellipse cx="300" cy="1235" rx="34" ry="9"/>
+          <ellipse cx="520" cy="1205" rx="28" ry="8"/><ellipse cx="640" cy="1245" rx="36" ry="9"/>
+          <ellipse cx="430" cy="1175" rx="20" ry="6"/><ellipse cx="205" cy="1160" rx="18" ry="6"/>
+        </g>
+
+        <!-- Giuseppe -->
+        <g>
+          <path d="M398,1152 C402,905 424,762 505,716 C586,762 608,905 614,1152 Z" fill="#98917f"/>
+          <path d="M505,900 L452,1152 L560,1152 Z" fill="#ddd0ae"/>
+          <path d="M432,800 C424,690 458,632 505,632 C552,632 586,690 578,800 L556,838 C560,760 548,706 505,700 C462,706 450,760 454,838 Z" fill="#e3d7ba"/>
+          <ellipse cx="505" cy="748" rx="54" ry="62" fill="#f2cf9e"/>
+          <path d="M455,742 C452,812 476,858 505,866 C534,858 558,812 555,742 C540,782 524,794 505,794 C486,794 470,782 455,742 Z" fill="#7a5230"/>
+          <path d="M448,676 Q505,650 562,676 L562,696 Q505,672 448,696 Z" fill="#8a5a34"/>
+          <circle cx="484" cy="736" r="5" fill="#2e2620"/>
+          <circle cx="526" cy="736" r="5" fill="#2e2620"/>
+          <path d="M472,718 Q484,712 496,718 M514,718 Q526,712 538,718" fill="none" stroke="#5d3f22" stroke-width="4" stroke-linecap="round"/>
+          <path d="M505,742 Q500,758 506,764" fill="none" stroke="#c98f56" stroke-width="4" stroke-linecap="round"/>
+          <path d="M490,782 Q505,792 520,782" fill="none" stroke="#3d2a18" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="466" cy="762" rx="10" ry="6" fill="#e8a37c" opacity=".55"/>
+          <ellipse cx="544" cy="762" rx="10" ry="6" fill="#e8a37c" opacity=".55"/>
+        </g>
+
+        <!-- Maria -->
+        <g>
+          <path d="M62,1152 C52,985 72,852 155,802 C238,852 258,985 250,1152 Z" fill="#8d8574"/>
+          <path d="M155,958 L106,1152 L206,1152 Z" fill="#a39a87"/>
+          <path d="M88,905 C82,822 112,772 155,772 C198,772 228,822 222,905 C214,845 192,820 155,820 C118,820 96,845 88,905 Z" fill="#b3a992"/>
+          <ellipse cx="155" cy="908" rx="57" ry="65" fill="#f6d7a8"/>
+          <path d="M100,892 C104,838 128,818 155,818 C182,818 206,838 210,892 C196,852 178,842 155,842 C132,842 114,852 100,892 Z" fill="#6e4a2c"/>
+          <path d="M118,906 Q130,916 142,906 M168,906 Q180,916 192,906" fill="none" stroke="#3a2c20" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M155,912 Q150,926 156,931" fill="none" stroke="#c98f56" stroke-width="4" stroke-linecap="round"/>
+          <path d="M142,944 Q155,953 168,944" fill="none" stroke="#a85f3d" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="116" cy="930" rx="11" ry="7" fill="#eda27e" opacity=".6"/>
+          <ellipse cx="194" cy="930" rx="11" ry="7" fill="#eda27e" opacity=".6"/>
+          <!-- Mani giunte in preghiera -->
+          <path d="M118,1085 C122,1035 136,1008 150,1000 L156,1085 Z" fill="#e9e4d8"/>
+          <path d="M192,1085 C188,1035 174,1008 160,1000 L154,1085 Z" fill="#ddd6c8"/>
+          <ellipse cx="148" cy="1006" rx="11" ry="26" fill="#f2cf9e" transform="rotate(-9 148 1006)"/>
+          <ellipse cx="163" cy="1006" rx="11" ry="26" fill="#f6d7a8" transform="rotate(9 163 1006)"/>
+        </g>
+
+        <!-- Bagliore e mangiatoia -->
+        <circle cx="360" cy="1028" r="185" fill="url(#babyGlow)"/>
+        <g>
+          <ellipse cx="360" cy="1038" rx="140" ry="98" fill="#e08f22"/>
+          <ellipse cx="360" cy="1032" rx="122" ry="84" fill="#f2ae35"/>
+          <ellipse cx="360" cy="1026" rx="102" ry="70" fill="#f7c453"/>
+          <g fill="none" stroke="#d98a1d" stroke-width="5" stroke-linecap="round" opacity=".8">
+            <path d="M262,1000 Q300,972 340,982"/>
+            <path d="M458,1000 Q420,972 380,982"/>
+            <path d="M252,1052 Q300,1082 352,1076"/>
+            <path d="M468,1052 Q420,1082 368,1076"/>
+            <path d="M285,1092 Q330,1110 385,1102"/>
+          </g>
+          <!-- Gesù Bambino -->
+          <path d="M308,1088 C308,1036 330,1008 360,1008 C390,1008 412,1036 412,1088 C388,1104 332,1104 308,1088 Z" fill="#9c7448"/>
+          <path d="M314,1052 Q360,1076 406,1052 M320,1078 Q360,1098 400,1078" fill="none" stroke="#7d5a34" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="360" cy="1012" r="43" fill="#f8dcb2"/>
+          <path d="M348,976 Q360,962 372,976 Q360,970 348,976 Z" fill="#c98a3d"/>
+          <path d="M336,1012 Q344,1019 352,1012 M368,1012 Q376,1019 384,1012" fill="none" stroke="#3a2c20" stroke-width="4" stroke-linecap="round"/>
+          <path d="M352,1034 Q360,1039 368,1034" fill="none" stroke="#a85f3d" stroke-width="3.5" stroke-linecap="round"/>
+          <ellipse cx="330" cy="1028" rx="9" ry="6" fill="#eda27e" opacity=".65"/>
+          <ellipse cx="390" cy="1028" rx="9" ry="6" fill="#eda27e" opacity=".65"/>
+          <!-- Culla -->
+          <polygon points="272,1086 448,1086 426,1158 294,1158" fill="#4c3828"/>
+          <rect x="262" y="1074" width="196" height="20" rx="9" fill="#5f4630"/>
+          <rect x="306" y="1158" width="18" height="30" fill="#3c2b1e"/>
+          <rect x="396" y="1158" width="18" height="30" fill="#3c2b1e"/>
+        </g>
+
+        <!-- Pecorella sinistra -->
+        <g>
+          <rect x="34" y="1140" width="14" height="42" rx="6" fill="#4a3a2c"/>
+          <rect x="92" y="1140" width="14" height="42" rx="6" fill="#4a3a2c"/>
+          <g fill="#f1efe9">
+            <circle cx="18" cy="1088" r="42"/><circle cx="58" cy="1062" r="44"/>
+            <circle cx="100" cy="1078" r="40"/><circle cx="52" cy="1112" r="46"/>
+            <circle cx="102" cy="1118" r="38"/><circle cx="8" cy="1130" r="36"/>
+          </g>
+          <ellipse cx="140" cy="1102" rx="40" ry="30" fill="#d9a86c" transform="rotate(-12 140 1102)"/>
+          <ellipse cx="112" cy="1076" rx="20" ry="11" fill="#c29154" transform="rotate(-32 112 1076)"/>
+          <path d="M138,1094 Q146,1100 154,1094" fill="none" stroke="#3a2c20" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="172" cy="1112" r="4" fill="#8a5a34"/>
+          <circle cx="128" cy="1058" r="20" fill="#f7f5ef"/>
+        </g>
+
+        <!-- Pecorella destra -->
+        <g>
+          <rect x="614" y="1140" width="14" height="42" rx="6" fill="#4a3a2c"/>
+          <rect x="672" y="1140" width="14" height="42" rx="6" fill="#4a3a2c"/>
+          <g fill="#f1efe9">
+            <circle cx="702" cy="1088" r="42"/><circle cx="662" cy="1062" r="44"/>
+            <circle cx="620" cy="1078" r="40"/><circle cx="668" cy="1112" r="46"/>
+            <circle cx="618" cy="1118" r="38"/><circle cx="712" cy="1130" r="36"/>
+          </g>
+          <ellipse cx="580" cy="1102" rx="40" ry="30" fill="#d9a86c" transform="rotate(12 580 1102)"/>
+          <ellipse cx="608" cy="1076" rx="20" ry="11" fill="#c29154" transform="rotate(32 608 1076)"/>
+          <path d="M566,1094 Q574,1100 582,1094" fill="none" stroke="#3a2c20" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="548" cy="1112" r="4" fill="#8a5a34"/>
+          <circle cx="592" cy="1058" r="20" fill="#f7f5ef"/>
+        </g>
+
+        <!-- Fiocchi fermi di sfondo -->
+        <g fill="#ffffff" opacity=".85">
+          <circle cx="88" cy="420" r="5"/><circle cx="640" cy="430" r="6"/>
+          <circle cx="120" cy="700" r="5"/><circle cx="612" cy="712" r="5"/>
+          <circle cx="300" cy="740" r="4"/><circle cx="430" cy="760" r="4"/>
+          <circle cx="200" cy="1180" r="5"/><circle cx="540" cy="1188" r="5"/>
+        </g>
+      </svg>
+
+      <div class="countdown" role="timer" aria-label="Tempo che manca a Natale">
+        <div class="lines">
+          <p class="days"><span class="num" data-days>–</span> <span data-days-label>giorni</span></p>
+          <p class="hours"><span class="num" data-hours>–</span> <span data-hours-label>ore</span>, <span class="num" data-minutes>–</span> <span data-minutes-label>minuti</span></p>
+          <p class="seconds"><span class="num" data-seconds>–</span> <span data-seconds-label>secondi</span></p>
+        </div>
+        <div class="christmas">
+          <p class="merry">Buon Natale!</p>
+          <p class="sub">È nato il Salvatore</p>
+        </div>
+      </div>
+
+      <canvas id="snow" aria-hidden="true"></canvas>
+    </main>
+
+    <section class="widget" aria-label="Conto alla rovescia di Natale">
+      <svg class="w-star" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" fill="#f4b942" opacity=".18"/>
+        <polygon fill="#f7b731" stroke="#e09a1f" stroke-width="3" stroke-linejoin="round"
+          points="50,12 60,38 88,40 66,58 73,86 50,70 27,86 34,58 12,40 40,38"/>
+      </svg>
+      <div class="lines">
+        <p class="w-days"><span class="num" data-days>–</span> <span data-days-label>giorni</span></p>
+        <p class="w-hours"><span class="num" data-hours>–</span> <span data-hours-label>ore</span>, <span class="num" data-minutes>–</span> <span data-minutes-label>minuti</span></p>
+        <p class="w-seconds"><span class="num" data-seconds>–</span> <span data-seconds-label>secondi</span></p>
+      </div>
+      <div class="christmas">
+        <p class="w-days">Buon Natale!</p>
+      </div>
+    </section>
+
+    <script>
+      (function () {
+        "use strict";
+        var TZ = "Europe/Rome";
+        var fmt = new Intl.DateTimeFormat("en-GB", {
+          timeZone: TZ, year: "numeric", month: "numeric", day: "numeric",
+          hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23"
+        });
+
+        function romeParts(date) {
+          var parts = {};
+          fmt.formatToParts(date).forEach(function (p) {
+            if (p.type !== "literal") parts[p.type] = parseInt(p.value, 10);
+          });
+          return parts;
+        }
+
+        /* Istante UTC della mezzanotte del 25 dicembre a Roma per l'anno dato. */
+        function christmasInstant(year) {
+          var guess = Date.UTC(year, 11, 25, 0, 0, 0);
+          for (var i = 0; i < 3; i++) {
+            var p = romeParts(new Date(guess));
+            var asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+            var next = guess - (asUtc - Date.UTC(year, 11, 25, 0, 0, 0));
+            if (next === guess) break;
+            guess = next;
+          }
+          return guess;
+        }
+
+        function setAll(selector, text) {
+          document.querySelectorAll(selector).forEach(function (el) {
+            if (el.textContent !== text) el.textContent = text;
+          });
+        }
+        function plural(n, one, many) { return n === 1 ? one : many; }
+
+        function update() {
+          var now = new Date();
+          var p = romeParts(now);
+          var isChristmas = (p.month === 12 && p.day === 25);
+          document.body.classList.toggle("is-christmas", isChristmas);
+          if (isChristmas) return;
+
+          var target = christmasInstant(p.year);
+          if (now.getTime() >= target) target = christmasInstant(p.year + 1);
+
+          var diff = Math.max(0, Math.floor((target - now.getTime()) / 1000));
+          var days = Math.floor(diff / 86400);
+          var hours = Math.floor((diff % 86400) / 3600);
+          var minutes = Math.floor((diff % 3600) / 60);
+          var seconds = diff % 60;
+
+          setAll("[data-days]", String(days));
+          setAll("[data-days-label]", plural(days, "giorno", "giorni"));
+          setAll("[data-hours]", String(hours));
+          setAll("[data-hours-label]", plural(hours, "ora", "ore"));
+          setAll("[data-minutes]", String(minutes));
+          setAll("[data-minutes-label]", plural(minutes, "minuto", "minuti"));
+          setAll("[data-seconds]", String(seconds));
+          setAll("[data-seconds-label]", plural(seconds, "secondo", "secondi"));
+        }
+
+        update();
+        setInterval(update, 250);
+
+        /* ---------- Neve ---------- */
+        var stage = document.getElementById("stage");
+        var canvas = document.getElementById("snow");
+        var ctx = canvas.getContext("2d");
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var flakes = [];
+        var W = 0, H = 0;
+
+        function resize() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = stage.clientWidth; H = stage.clientHeight;
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          var count = Math.round(Math.min(170, Math.max(70, W * H / 6500)));
+          flakes = [];
+          for (var i = 0; i < count; i++) flakes.push(newFlake(true));
+          if (reduced) draw(0);
+        }
+        function newFlake(anywhere) {
+          var r = 1 + Math.pow(Math.random(), 1.6) * 5.2;
+          return {
+            x: Math.random() * W,
+            y: anywhere ? Math.random() * H : -10,
+            r: r,
+            speed: 22 + r * 13 + Math.random() * 18,
+            sway: 10 + Math.random() * 26,
+            phase: Math.random() * Math.PI * 2,
+            opacity: 0.45 + Math.random() * 0.55
+          };
+        }
+        function draw(t) {
+          ctx.clearRect(0, 0, W, H);
+          ctx.fillStyle = "#ffffff";
+          for (var i = 0; i < flakes.length; i++) {
+            var f = flakes[i];
+            var x = f.x + Math.sin(t / 1600 + f.phase) * f.sway * 0.35;
+            ctx.globalAlpha = f.opacity;
+            ctx.beginPath();
+            ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+        var last = null;
+        function tick(t) {
+          if (last === null) last = t;
+          var dt = Math.min(0.05, (t - last) / 1000);
+          last = t;
+          for (var i = 0; i < flakes.length; i++) {
+            var f = flakes[i];
+            f.y += f.speed * dt;
+            f.x += Math.sin(t / 1400 + f.phase) * 9 * dt;
+            if (f.y - f.r > H) flakes[i] = newFlake(false);
+            if (f.x < -12) f.x = W + 10;
+            if (f.x > W + 12) f.x = -10;
+          }
+          draw(t);
+          requestAnimationFrame(tick);
+        }
+        resize();
+        window.addEventListener("resize", resize);
+        if (!reduced) requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>
