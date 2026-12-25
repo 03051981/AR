@@ -171,6 +171,8 @@
            ancorata in basso, copia sfocata sopra e sotto, come
            nella pagina normale ma con la capanna al centro. */
         .bg-epiphany { background-image: none; }
+        body.is-epiphany .stage::before,
+        body.is-epiphany .stage::after { display: none; }
         .bg-epiphany::before {
           display: block; inset: -48px;
           background-image: var(--bg3), var(--bg3);
@@ -186,7 +188,7 @@
             var(--bg3),
             var(--bg3);
           background-size: cover, contain, contain;
-          background-position: center, center calc(100% - 90px - var(--bottom)), center calc(100% - 90px - var(--bottom));
+          background-position: center, center 68%, center 68%;
           background-repeat: no-repeat;
         }
       }
