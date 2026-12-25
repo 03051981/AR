@@ -111,9 +111,9 @@
         content: ""; position: absolute; display: none; pointer-events: none;
       }
       @media (max-aspect-ratio: 39/50) {
-        /* Verticale a Natale: immagine centrata intera (contain)
-           ancorata in basso, copia sfocata sopra e sotto, come
-           nella pagina normale ma con la capanna al centro. */
+        /* Verticale a Natale (26 dic - 5 gen): immagine intera (contain)
+           spostata verso il centro dello schermo, copia sfocata
+           sopra e sotto, capanna ben centrale. */
         .bg-christmas { background-image: none; }
         .bg-christmas::before {
           display: block; inset: -48px;
@@ -130,7 +130,7 @@
             var(--bg2),
             var(--bg2);
           background-size: cover, contain, contain;
-          background-position: center, center calc(100% - 90px - var(--bottom)), center calc(100% - 90px - var(--bottom));
+          background-position: center, center calc(50% + 48px), center calc(50% + 48px);
           background-repeat: no-repeat;
         }
       }
