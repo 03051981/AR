@@ -115,6 +115,10 @@
            spostata verso il centro dello schermo, copia sfocata
            sopra e sotto, capanna ben centrale. */
         .bg-christmas { background-image: none; }
+        /* A Natale nascondi la scena normale sotto, altrimenti
+           si vede un secondo presepe in basso. */
+        body.is-christmas .stage::before,
+        body.is-christmas .stage::after { display: none; }
         .bg-christmas::before {
           display: block; inset: -48px;
           background-image: var(--bg2), var(--bg2);
