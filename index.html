@@ -194,6 +194,29 @@
         </div>
     </div>
 
+        <hr class="divider">
+
+    <div>
+        <button type="button" id="btnSbloccaMenu3" class="btn" style="background:#64748b;color:#fff" onclick="richiediSbloccoMenu3()">
+            🔒 Sblocca terzo menù
+        </button>
+        <div id="containerMenu3" style="display:none;">
+            <label class="small" for="menuSelect3">Vai a sezione manuali:</label>
+            <select id="menuSelect3" class="menu-select" onchange="gestisciSelezione(this)">
+                <option value="">--------------</option>
+                <option value="https://github.com/03051981/AP/blob/main/INDIRIZZI%20IP%20LINEA10.pdf">INDIRIZZI IP LINEA10</option>
+                <option value="https://github.com/03051981/AP/blob/main/INDIRIZZI%20IP%20LINEA3.pdf">INDIRIZZI IP LINEA A3</option>
+                <option value="https://github.com/03051981/AP/blob/main/Contatti%20Coca-Cola%20HBC.pdf">Comunicazione Coca-Cola HBC.pdf</option>
+                <option value="https://www.coca-colahellenic.ethicspoint.com">Speak-up Coca-Cola HBC segnalazioni</option>
+                <option value="https://github.com/03051981/AP/blob/main/Contatti%20HR.pdf">Contatti Coca-Cola</option>
+                <option value="https://github.com/03051981/AP/blob/main/Numeri%20interni%20CCHBC.pdf">Numeri interni Coca-Cola</option>
+                <option value="https://cchellenic.sharepoint.com/_layouts/15/FileBrowser.aspx?view=0&id=%2Fsites%2Fmanutentorielettrici%2FShared%20Documents&listurl=%2Fsites%2Fmanutentorielettrici%2FShared%20Documents">Onedrive Coca-Cola</option>
+               
+            </select>
+        </div>
+    </div>
+
+    
     <div class="btns">
         <div class="btn-wrapper"><a href="conto-alla-rovescia-di-natale.html" class="btn" style="background:#FF0000;color:#FFA200">Quanto manca a Natale ???</a></div>
         <div class="btn-wrapper"><a href="tabella-pt100.html" class="btn" style="background:#0f766e;color:#ffffff">Tabella PT100</a></div>
@@ -276,11 +299,21 @@ function gestisciSelezione(select) {
     }
 }
 
+function richiediSbloccoMenu3() {
+    urlDestinazione = "";
+    azioneDopoPassword = () => {
+            document.getElementById("containerMenu3").style.display = "block";
+        document.getElementById("btnSbloccaMenu3").style.display = "none";
+            };
+    apriModalePassword();
+}
+
 function richiediSbloccoMenu2() {
     urlDestinazione = "";
     azioneDopoPassword = () => {
         document.getElementById("containerMenu2").style.display = "block";
         document.getElementById("btnSbloccaMenu2").style.display = "none";
+
     };
     apriModalePassword();
 }
