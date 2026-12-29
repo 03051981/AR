@@ -728,15 +728,18 @@
         function update() {
           var now = new Date();
           var p = romeParts(now);
-          /* Modalità Natale dal 25 dicembre al 5 gennaio inclusi
-             (ora di Roma); dal 6 gennaio torna il conto alla
-             rovescia verso il Natale successivo. */
-          /* Modalità Epifania il 6 gennaio (ora di Roma): scena con
-             i Re Magi; dal 7 gennaio torna il conto alla rovescia. */
+          /* Tempo di Natale (ora di Roma): scena di Natale dal
+             25 dicembre al 5 gennaio e di nuovo dal 7 gennaio
+             fino al Battesimo del Signore, la domenica dopo
+             l'Epifania (se il 6 gennaio è domenica, il lunedì
+             successivo). Epifania solo il 6 gennaio. Dal giorno
+             dopo il Battesimo riparte il conto alla rovescia. */
+          var jan6Weekday = new Date(Date.UTC(p.year, 0, 6)).getUTCDay();
+          var baptismDay = jan6Weekday === 0 ? 7 : 6 + (7 - jan6Weekday);
           var isEpiphany = forcedEpiphany || (p.month === 1 && p.day === 6);
           var isChristmas = forcedChristmas || isEpiphany ||
             (p.month === 12 && p.day >= 25) ||
-            (p.month === 1 && p.day <= 5);
+            (p.month === 1 && p.day <= baptismDay);
           if (isChristmas !== isChristmasMode) {
             isChristmasMode = isChristmas;
             placeStar();
