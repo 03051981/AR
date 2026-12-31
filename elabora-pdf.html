@@ -1,0 +1,3495 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Studio Locale — Suite PDF 100% Client-Side</title>
+
+  <!-- Librerie UMD classiche tramite CDN per massima compatibilità -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & TEMA (Chiaro di default + Dark Mode)
+       ===================================================================== */
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 18px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 20px 40px -12px rgba(15, 23, 42, 0.18);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-alt: #1a243d;
+      --border: #25334f;
+      --border-strong: #354769;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.14);
+      --primary-border: rgba(59, 130, 246, 0.35);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --success-border: rgba(16, 185, 129, 0.35);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --warning-border: rgba(245, 158, 11, 0.35);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.35);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 8px 24px -6px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: inherit;
+    }
+
+    /* =====================================================================
+       HEADER & BADGE PRIVACY
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--text-subtle);
+      font-weight: 500;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem 0.75rem;
+      border-radius: 999px;
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      color: var(--success);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .privacy-note {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 0 1.25rem 0.5rem;
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+      text-align: right;
+    }
+
+    /* =====================================================================
+       PULSANTI & INPUT GLOBALI
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.6rem;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    .btn-icon {
+      padding: 0.38rem;
+      min-width: 32px;
+      min-height: 32px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      filter: brightness(0.92);
+      color: #fff;
+    }
+
+    .btn-danger-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--danger);
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .btn-all-in-one {
+      width: 100%;
+      padding: 0.65rem 1rem;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border: none;
+      color: #fff;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+    }
+
+    .btn-all-in-one:hover:not(:disabled) {
+      filter: brightness(1.06);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .btn-process-main {
+      width: 100%;
+      padding: 0.9rem 1.1rem;
+      font-size: 0.95rem;
+      font-weight: 800;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #059669, #0284c7);
+      border: none;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(5, 150, 105, 0.28);
+      white-space: normal;
+      line-height: 1.3;
+    }
+
+    .btn-process-main:hover:not(:disabled) {
+      filter: brightness(1.05);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    /* =====================================================================
+       LAYOUT PRINCIPALE A 2 COLONNE
+       ===================================================================== */
+    .workspace {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 0.85rem 1.05rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: var(--surface-alt);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .card-body {
+      padding: 1rem 1.05rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    /* =====================================================================
+       ZONA DROP & LISTA FILE SORGENTE
+       ===================================================================== */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      padding: 1.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 0.6rem;
+    }
+
+    .dropzone h3 {
+      margin: 0 0 0.25rem;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .dropzone p {
+      margin: 0 0 0.75rem;
+      font-size: 0.8rem;
+      color: var(--text-subtle);
+    }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.5rem 0.65rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.8rem;
+    }
+
+    .file-color-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .file-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-name {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-sub {
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.22rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .pill-free {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .pill-restricted {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .pill-locked {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* =====================================================================
+       PANNELLO OPERAZIONI (TOGGLE SWITCHES)
+       ===================================================================== */
+    .op-block {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+
+    .op-block.active {
+      border-color: var(--primary-border);
+      background: var(--surface);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.06);
+    }
+
+    .op-head {
+      padding: 0.7rem 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    .op-head-left {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    .op-body {
+      padding: 0 0.85rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      border-top: 1px dashed var(--border);
+      padding-top: 0.7rem;
+      font-size: 0.8rem;
+    }
+
+    .op-body.hidden {
+      display: none;
+    }
+
+    .op-hint {
+      font-size: 0.74rem;
+      color: var(--text-subtle);
+      margin: 0;
+      line-height: 1.38;
+    }
+
+    .op-warning {
+      font-size: 0.73rem;
+      color: var(--warning);
+      background: var(--warning-soft);
+      border: 1px solid var(--warning-border);
+      border-radius: 7px;
+      padding: 0.45rem 0.6rem;
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: var(--border-strong);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--primary);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 0.22rem;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.79rem;
+      cursor: pointer;
+    }
+
+    .radio-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .radio-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.45rem;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      cursor: pointer;
+      font-size: 0.79rem;
+      transition: all 0.15s;
+    }
+
+    .radio-card:has(input:checked) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .radio-card strong {
+      display: block;
+      font-size: 0.81rem;
+    }
+
+    .radio-card small {
+      color: var(--text-subtle);
+      font-size: 0.72rem;
+    }
+
+    .counter-pill {
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    /* =====================================================================
+       TOOLBAR & GRIGLIA MINIATURE
+       ===================================================================== */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--border-strong);
+      margin: 0 0.2rem;
+    }
+
+    .range-apply-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .range-apply-box input {
+      width: 120px;
+      padding: 0.32rem 0.5rem;
+      font-size: 0.78rem;
+    }
+
+    .pages-grid {
+      padding: 1rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 0.9rem;
+      min-height: 220px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--text-subtle);
+    }
+
+    .page-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+      cursor: grab;
+      position: relative;
+    }
+
+    .page-card:hover {
+      border-color: var(--primary-border);
+      box-shadow: var(--shadow-md);
+    }
+
+    .page-card.deselected {
+      opacity: 0.52;
+      filter: grayscale(0.45);
+    }
+
+    .page-card.dragging {
+      opacity: 0.35;
+      transform: scale(0.97);
+    }
+
+    .page-card.drag-over {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+      transform: translateY(-2px);
+    }
+
+    .page-card-top {
+      padding: 0.42rem 0.55rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.71rem;
+    }
+
+    .page-origin {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-width: 0;
+      font-weight: 700;
+    }
+
+    .page-origin-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .page-pos-badge {
+      background: var(--text);
+      color: var(--surface);
+      font-weight: 800;
+      font-size: 0.68rem;
+      padding: 0.1rem 0.38rem;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    .page-thumb-wrap {
+      height: 205px;
+      background: #e9eef5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.6rem;
+      overflow: hidden;
+      position: relative;
+      cursor: zoom-in;
+    }
+
+    body.dark .page-thumb-wrap {
+      background: #0d1526;
+    }
+
+    .page-thumb-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 3px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rotation-badge {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 0.14rem 0.4rem;
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
+    .rotation-badge.rotated {
+      background: var(--primary);
+    }
+
+    .page-controls {
+      padding: 0.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.2rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-wrap: wrap;
+    }
+
+    .page-ctrl-btn {
+      flex: 1;
+      min-width: 26px;
+      height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      transition: all 0.12s;
+      padding: 0;
+    }
+
+    .page-ctrl-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .page-ctrl-btn.del:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .page-select-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.3rem 0.55rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.73rem;
+    }
+
+    /* =====================================================================
+       PROGRESS BAR & RISULTATI
+       ===================================================================== */
+    .progress-box {
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--primary-border);
+      background: var(--primary-soft);
+      display: none;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .progress-box.visible {
+      display: flex;
+    }
+
+    .progress-bar-track {
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #059669);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .log-box {
+      max-height: 110px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.45rem 0.65rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .result-box {
+      display: none;
+      border: 1.5px solid var(--success-border);
+      background: var(--success-soft);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .result-box.visible {
+      display: flex;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 0.65rem;
+    }
+
+    .stat-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.8rem;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.12rem;
+      font-weight: 800;
+      margin-top: 0.15rem;
+    }
+
+    .stat-value.good { color: var(--success); }
+    .stat-value.warn { color: var(--warning); }
+
+    .ocr-preview-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .ocr-preview-head {
+      padding: 0.55rem 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ocr-preview-text {
+      width: 100%;
+      min-height: 150px;
+      max-height: 300px;
+      border: none;
+      padding: 0.75rem;
+      resize: vertical;
+      background: var(--surface);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    /* =====================================================================
+       NUOVI STILI: MODULO TRADUZIONE, SCHEDE REPORT & CONFRONTO AFFIANCATO
+       ===================================================================== */
+    .lang-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0.4rem;
+      align-items: end;
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 0.35rem;
+      padding: 0.5rem 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 0.45rem 0.85rem;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: transparent;
+      color: var(--text-subtle);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      border-color: var(--border);
+      margin-bottom: -1px;
+      padding-bottom: calc(0.45rem + 1px);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 0.85rem;
+      background: var(--surface);
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .bilingual-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-height: 440px;
+      overflow-y: auto;
+    }
+
+    .bilingual-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface-alt);
+    }
+
+    .bilingual-card-head {
+      padding: 0.4rem 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .bilingual-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+    }
+
+    .bilingual-col {
+      padding: 0.65rem 0.75rem;
+      font-size: 0.8rem;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .bilingual-col + .bilingual-col {
+      border-left: 1px solid var(--border);
+      background: var(--primary-soft);
+    }
+
+    .bilingual-col-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-subtle);
+      margin-bottom: 0.35rem;
+      display: block;
+    }
+
+    .translated-edit-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 0.65rem;
+      overflow: hidden;
+    }
+
+    .translated-edit-card textarea {
+      width: 100%;
+      min-height: 105px;
+      border: none;
+      padding: 0.65rem 0.75rem;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    @media (max-width: 720px) {
+      .bilingual-cols {
+        grid-template-columns: 1fr;
+      }
+      .bilingual-col + .bilingual-col {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    /* =====================================================================
+       MODALI (Password & Anteprima Ingrandita) & TOAST
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 460px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-dialog.large {
+      max-width: 960px;
+    }
+
+    .modal-header {
+      padding: 0.85rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: var(--surface-alt);
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 1rem 1.1rem;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .preview-canvas-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+      background: #dfe5ee;
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      overflow: auto;
+    }
+
+    body.dark .preview-canvas-stage {
+      background: #090e1a;
+    }
+
+    .preview-canvas-stage canvas {
+      max-width: 100%;
+      height: auto;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+      background: #fff;
+      border-radius: 3px;
+    }
+
+    .modal-footer {
+      padding: 0.75rem 1.1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      background: var(--surface-alt);
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-width: 340px;
+    }
+
+    .toast {
+      background: var(--text);
+      color: var(--surface);
+      padding: 0.65rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      animation: slideIn 0.2s ease;
+    }
+
+    .toast.error { background: var(--danger); color: #fff; }
+    .toast.success { background: var(--success); color: #fff; }
+    .toast.warning { background: var(--warning); color: #fff; }
+
+    @keyframes slideIn {
+      from { transform: translateY(10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .error-inline {
+      color: var(--danger);
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       RESPONSIVE MOBILE / TABLET
+       ===================================================================== */
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .privacy-note {
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .pages-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.65rem;
+      }
+      .page-thumb-wrap {
+        height: 165px;
+      }
+      .toolbar-sep {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       HEADER
+       ===================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="M9 15h6"/>
+            <path d="M12 12v6"/>
+          </svg>
+        </div>
+        <div>
+          <h1>PDF Studio Locale</h1>
+          <div class="brand-sub">Sblocca • OCR • Comprimi • Ruota • Dividi • Unisci</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span class="privacy-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          Elaborazione 100% locale nel browser — i tuoi PDF non lasciano mai il dispositivo
+        </span>
+        <button id="themeToggleBtn" class="btn btn-sm" type="button" title="Cambia tema chiaro/scuro">
+          <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span id="themeLabel">Scuro</span>
+        </button>
+      </div>
+    </div>
+    <div class="privacy-note">
+      Sblocco, rotazione, unione, divisione, compressione e OCR vengono eseguiti al 100% in locale nel browser. Solo in caso di traduzione con motore cloud, il testo estratto (non l'intero file PDF o le immagini) viene inviato al servizio scelto.
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       WORKSPACE PRINCIPALE A 2 COLONNE
+       ===================================================================== -->
+  <main class="workspace">
+
+    <!-- COLONNA SINISTRA: CARICAMENTO, OPERAZIONI, ESPORTAZIONE -->
+    <aside class="sidebar">
+
+      <!-- 1. Caricamento File -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            1. File PDF Sorgente
+          </h2>
+          <button id="addMoreBtn" class="btn btn-sm btn-primary" type="button">+ Aggiungi altri PDF</button>
+        </div>
+        <div class="card-body">
+          <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Carica uno o più file PDF">
+            <div class="dropzone-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+            </div>
+            <h3>Trascina qui uno o più PDF</h3>
+            <p>oppure clicca per selezionare dal dispositivo</p>
+            <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden />
+          </div>
+
+          <div id="sourceFilesList" class="file-list"></div>
+        </div>
+      </section>
+
+      <!-- 2. Pannello Operazioni -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            2. Operazioni (Singole o Assieme)
+          </h2>
+        </div>
+        <div class="card-body">
+          <button id="allInOneBtn" class="btn btn-all-in-one" type="button">
+            ✨ Attiva Tutto Assieme
+          </button>
+
+          <!-- Toggle 1: Sblocca -->
+          <div class="op-block" id="opUnlockBlock">
+            <div class="op-head" onclick="toggleOpByCard('unlockToggle', event)">
+              <div class="op-head-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                Sblocca PDF (Password &amp; Restrizioni)
+              </div>
+              <label class="switch" onclick="event.stopPropagation()">
+                <input type="checkbox" id="unlockToggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="op-body hidden" id="opUnlockBody">
+              <p class="op-hint">Rimuove automaticamente le restrizioni di stampa/copia/modifica; per PDF protetti da password di apertura occorre fornire la password corretta.</p>
+              <div>
+                <label class="field-label" for="globalPassword">Password di apertura (opzionale)</label>
+                <input id="globalPassword" type="password" class="input" placeholder="Lascia vuoto se già sbloccato o inserito al caricamento" />
+              </div>
+              <div class="radio-stack">
+                <label class="radio-card">
+                  <input type="radio" name="unlockMode" value="raster" checked />
+                  <div>
+                    <strong>Rigenerazione sicura</strong>
+                    <small>Rimozione garantita di ogni protezione e restrizione</small>
+                  </div>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="unlockMode" value="vector" />
+                  <div>
+                    <strong>Conserva vettori quando possibile</strong>
+                    <small>Prova pdf-lib ignoreEncryption solo per file senza crittografia stream</small>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Toggle 2: OCR -->
+          <div class="op-block" id="opOcrBlock">
+            <div class="op-head" onclick="toggleOpByCard('ocrToggle', event)">
+              <div class="op-head-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7V4h3"/><path d="M20 7V4h-3"/><path d="M4 17v3h3"/><path d="M20 17v3h-3"/><line x1="7" y1="12" x2="17" y2="12"/><path d="M9 9h6"/><path d="M9 15h6"/></svg>
+                Riconoscimento Caratteri (OCR)
+              </div>
+              <label class="switch" onclick="event.stopPropagation()">
+                <input type="checkbox" id="ocrToggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="op-body hidden" id="opOcrBody">
+              <p class="op-hint">L'OCR viene eseguito sulle pagine già ruotate correttamente e aggiunge un livello di testo invisibile selezionabile/ricercabile nel PDF.</p>
+              <div>
+                <label class="field-label" for="ocrLang">Lingua Tesseract</label>
+                <select id="ocrLang" class="select">
+                  <option value="ita">Italiano (ita)</option>
+                  <option value="eng">Inglese (eng)</option>
+                  <option value="ita+eng">Italiano + Inglese (ita+eng)</option>
+                  <option value="fra">Francese (fra)</option>
+                  <option value="deu">Tedesco (deu)</option>
+                  <option value="spa">Spagnolo (spa)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="ocrDpi">Risoluzione OCR</label>
+                <select id="ocrDpi" class="select">
+                  <option value="2.0">Standard (~200 DPI — consigliata)</option>
+                  <option value="3.0">Alta (~300 DPI — più lenta ma precisa)</option>
+                </select>
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="ocrExportTxt" checked />
+                Genera anche file di testo .txt con tutto il testo estratto
+              </label>
+            </div>
+          </div>
+
+          <!-- Toggle 3: Compressione -->
+          <div class="op-block" id="opCompressBlock">
+            <div class="op-head" onclick="toggleOpByCard('compressToggle', event)">
+              <div class="op-head-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                Compressione File
+              </div>
+              <label class="switch" onclick="event.stopPropagation()">
+                <input type="checkbox" id="compressToggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="op-body hidden" id="opCompressBody">
+              <div>
+                <label class="field-label" for="compressLevel">Livello di compressione</label>
+                <select id="compressLevel" class="select">
+                  <option value="light">Leggera (Alta qualità — scala 2.0, JPEG 0.82)</option>
+                  <option value="balanced" selected>Bilanciata / Media (Consigliata — scala 1.5, JPEG 0.65)</option>
+                  <option value="aggressive">Aggressiva (Minima dim. — scala 1.15, JPEG 0.45)</option>
+                  <option value="extreme">Estrema (scala 0.9, JPEG 0.35)</option>
+                </select>
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="grayscaleCheck" />
+                Converti in scala di grigi per ridurre ulteriormente il peso
+              </label>
+              <p class="op-warning">
+                ⚠️ La compressione client-side ottimizza molto i PDF scansionati o ricchi di immagini; per PDF piccoli di solo testo vettoriale può invece aumentare le dimensioni.
+              </p>
+            </div>
+          </div>
+
+          <!-- Toggle 4: Orientamento -->
+          <div class="op-block active">
+            <div class="op-head" style="cursor:default">
+              <div class="op-head-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+                Applicazione Orientamento
+              </div>
+              <span id="rotatedCountBadge" class="counter-pill">0 pagine ruotate</span>
+            </div>
+          </div>
+
+          <!-- Toggle 5: NUOVO MODULO TRADUZIONE -->
+          <div class="op-block" id="opTranslateBlock">
+            <div class="op-head" onclick="toggleOpByCard('translateToggle', event)">
+              <div class="op-head-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>
+                Traduzione Documento
+              </div>
+              <label class="switch" onclick="event.stopPropagation()">
+                <input type="checkbox" id="translateToggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="op-body hidden" id="opTranslateBody">
+              <div class="lang-row">
+                <div>
+                  <label class="field-label" for="transSourceLang">Da</label>
+                  <select id="transSourceLang" class="select">
+                    <option value="auto">Auto (rileva)</option>
+                    <option value="it">Italiano</option>
+                    <option value="en">Inglese</option>
+                    <option value="fr">Francese</option>
+                    <option value="de">Tedesco</option>
+                    <option value="es">Spagnolo</option>
+                    <option value="pt">Portoghese</option>
+                    <option value="nl">Olandese</option>
+                    <option value="pl">Polacco</option>
+                    <option value="ru">Russo</option>
+                    <option value="zh">Cinese</option>
+                    <option value="ja">Giapponese</option>
+                    <option value="ar">Arabo</option>
+                  </select>
+                </div>
+                <button id="swapLangBtn" class="btn btn-sm btn-icon" type="button" title="Inverti lingue" style="margin-bottom:2px">⇄</button>
+                <div>
+                  <label class="field-label" for="transTargetLang">A</label>
+                  <select id="transTargetLang" class="select">
+                    <option value="it" selected>Italiano</option>
+                    <option value="en">Inglese</option>
+                    <option value="fr">Francese</option>
+                    <option value="de">Tedesco</option>
+                    <option value="es">Spagnolo</option>
+                    <option value="pt">Portoghese</option>
+                    <option value="nl">Olandese</option>
+                    <option value="pl">Polacco</option>
+                    <option value="ru">Russo</option>
+                    <option value="zh">Cinese</option>
+                    <option value="ja">Giapponese</option>
+                    <option value="ar">Arabo</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="transEngine">Motore di traduzione</label>
+                <select id="transEngine" class="select">
+                  <option value="gemini" selected>Gemini AI (consigliato — integrato)</option>
+                  <option value="mymemory">MyMemory API (gratuita, senza chiave)</option>
+                  <option value="libretranslate">Endpoint LibreTranslate / Locale</option>
+                </select>
+              </div>
+
+              <!-- Opzioni Gemini -->
+              <div id="transGeminiOpts">
+                <label class="field-label" for="geminiApiKeyInput">Chiave API Gemini personale (opzionale)</label>
+                <input id="geminiApiKeyInput" type="password" class="input" placeholder="Lascia vuoto in anteprima" />
+                <label class="check-row" style="margin-top:0.3rem">
+                  <input type="checkbox" id="geminiRememberKey" />
+                  Salva chiave solo nel browser (localStorage)
+                </label>
+              </div>
+
+              <!-- Opzioni MyMemory -->
+              <div id="transMyMemoryOpts" class="hidden">
+                <label class="field-label" for="myMemoryEmail">Email opzionale (aumenta quota gratuita)</label>
+                <input id="myMemoryEmail" type="email" class="input" placeholder="es. nome@dominio.it" />
+                <p class="op-hint" style="margin-top:0.25rem">
+                  Nota: MyMemory richiede una lingua sorgente esplicita; se imposti "Auto", verrà usato <strong>en</strong> come fallback.
+                </p>
+              </div>
+
+              <!-- Opzioni LibreTranslate -->
+              <div id="transLibreOpts" class="hidden">
+                <label class="field-label" for="libreUrlInput">URL server LibreTranslate</label>
+                <input id="libreUrlInput" type="url" class="input" value="http://localhost:5000/translate" />
+                <label class="field-label" for="libreApiKeyInput" style="margin-top:0.35rem">Chiave API (opzionale)</label>
+                <input id="libreApiKeyInput" type="password" class="input" placeholder="Opzionale" />
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" id="transForceOcr" />
+                Forza OCR prima di tradurre (anche se c'è testo nativo)
+              </label>
+
+              <div>
+                <label class="check-row" style="margin-bottom:0.25rem">
+                  <input type="checkbox" id="transGlossaryToggle" />
+                  Glossario / istruzioni per la traduzione (solo AI)
+                </label>
+                <textarea id="transGlossaryInput" class="textarea hidden" rows="2" placeholder="Es: mantieni invariati i codici prodotto, traduci 'bearing' come 'cuscinetto'..."></textarea>
+              </div>
+
+              <div>
+                <label class="field-label" for="transOutputFormat">Formato uscita traduzione</label>
+                <select id="transOutputFormat" class="select">
+                  <option value="bilingual" selected>PDF bilingue (Originale + Traduzione)</option>
+                  <option value="translated_pdf">Nuovo PDF tradotto</option>
+                  <option value="text_only">Solo testo / Anteprima a schermo (.txt / .md)</option>
+                </select>
+              </div>
+
+              <p id="nonLatinWarning" class="op-warning hidden">
+                ⚠️ La lingua di destinazione usa un alfabeto non latino. I font standard di <code>pdf-lib</code> supportano solo WinAnsi: usa <strong>Stampa / Salva come PDF Unicode</strong> o scarica <strong>.txt / .md</strong> per la resa perfetta.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Modalità di Esportazione -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            3. Esportazione (Divisione / Unione)
+          </h2>
+        </div>
+        <div class="card-body">
+          <div class="radio-stack">
+            <label class="radio-card">
+              <input type="radio" name="exportMode" value="merge" checked />
+              <div>
+                <strong>Unisci in un unico PDF</strong>
+                <small>Tutte le pagine selezionate nell'ordine della griglia</small>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="exportMode" value="single" />
+              <div>
+                <strong>Una pagina per PDF (archivio ZIP)</strong>
+                <small>Estrae ogni pagina selezionata come PDF singolo</small>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="exportMode" value="ranges" />
+              <div>
+                <strong>Dividi per intervalli (ZIP)</strong>
+                <small>Ogni gruppo separato da virgola diventa un PDF</small>
+              </div>
+            </label>
+            <div id="rangesInputWrap" class="hidden" style="padding-left:1.5rem">
+              <input id="exportRangesInput" class="input" placeholder="Es: 1-3, 4-5, 6" />
+              <p id="rangesError" class="error-inline hidden"></p>
+            </div>
+
+            <label class="radio-card">
+              <input type="radio" name="exportMode" value="everyN" />
+              <div>
+                <strong>Dividi ogni N pagine (ZIP)</strong>
+                <small>Crea blocchi regolari da N pagine ciascuno</small>
+              </div>
+            </label>
+            <div id="everyNInputWrap" class="hidden" style="padding-left:1.5rem">
+              <input id="exportEveryNInput" type="number" min="1" value="2" class="input" style="max-width:110px" />
+            </div>
+
+            <label class="radio-card">
+              <input type="radio" name="exportMode" value="bySource" />
+              <div>
+                <strong>Separa per file originale (ZIP)</strong>
+                <small>Un PDF elaborato per ciascun file sorgente</small>
+              </div>
+            </label>
+          </div>
+
+          <div>
+            <label class="field-label" for="outputNameInput">Nome file di output</label>
+            <input id="outputNameInput" class="input" value="documento_elaborato" />
+          </div>
+
+          <button id="processBtn" class="btn btn-process-main" type="button" disabled>
+            Carica almeno un PDF per iniziare
+          </button>
+          <button id="resetWorkerBtn" class="btn btn-sm" type="button" style="align-self:flex-end" title="Termina eventuale worker OCR attivo per liberare RAM">
+            Reset worker OCR
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- COLONNA DESTRA: BARRA PROGRESSO, RISULTATI E GRIGLIA PAGINE -->
+    <section class="main-area">
+
+      <!-- Barra di Avanzamento Live -->
+      <div id="progressBox" class="progress-box">
+        <div class="progress-meta">
+          <span id="progressStatus">Preparazione in corso...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-track">
+          <div id="progressBarFill" class="progress-bar-fill"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem">
+          <span style="font-size:0.75rem; color:var(--text-subtle)">Non chiudere questa scheda finché l'elaborazione è attiva.</span>
+          <button id="cancelBtn" class="btn btn-sm btn-danger-ghost" type="button">Annulla</button>
+        </div>
+        <div id="logBox" class="log-box"></div>
+      </div>
+
+      <!-- Riquadro Risultato Finale -->
+      <div id="resultBox" class="result-box">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap">
+          <div>
+            <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--success)">
+              ✓ Elaborazione completata con successo!
+            </h3>
+            <div id="resultSubtitle" style="font-size:0.8rem; color:var(--text-muted)">Il download si avvia automaticamente.</div>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap">
+            <button id="downloadAgainBtn" class="btn btn-success" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Scarica di nuovo
+            </button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-label">Dimensione originale</div>
+            <div id="statOrigSize" class="stat-value">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Dimensione finale</div>
+            <div id="statFinalSize" class="stat-value">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Differenza / Risparmio</div>
+            <div id="statDiff" class="stat-value">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Pagine / File generati</div>
+            <div id="statCounts" class="stat-value">—</div>
+          </div>
+        </div>
+
+        <!-- Anteprima Testo OCR -->
+        <div id="ocrPreviewWrap" class="ocr-preview-wrap hidden">
+          <div class="ocr-preview-head">
+            <strong style="font-size:0.84rem">Anteprima testo estratto (OCR)</strong>
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap">
+              <button id="toggleOcrPreviewBtn" class="btn btn-sm" type="button">Nascondi</button>
+              <button id="copyOcrTextBtn" class="btn btn-sm" type="button">Copia testo</button>
+              <button id="downloadOcrTxtBtn" class="btn btn-sm btn-primary" type="button">Scarica .txt</button>
+            </div>
+          </div>
+          <textarea id="ocrPreviewText" class="ocr-preview-text" readonly></textarea>
+        </div>
+
+        <!-- Visualizzatore Traduzione a Schede -->
+        <div id="translationReportWrap" class="ocr-preview-wrap hidden">
+          <div class="ocr-preview-head">
+            <strong style="font-size:0.84rem">Visualizzatore Traduzione &amp; Confronto</strong>
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap">
+              <button id="downloadOrigTxtBtn" class="btn btn-sm" type="button">Originale .txt</button>
+              <button id="downloadTransTxtBtn" class="btn btn-sm" type="button">Traduzione .txt</button>
+              <button id="downloadBilingualMdBtn" class="btn btn-sm" type="button">Bilingue .md</button>
+              <button id="printUnicodeBtn" class="btn btn-sm btn-primary" type="button">Stampa / PDF Unicode</button>
+              <button id="regenFromEditBtn" class="btn btn-sm btn-success" type="button">Rigenera PDF dalla traduzione modificata</button>
+            </div>
+          </div>
+          <div class="tabs-bar">
+            <button class="tab-btn active" type="button" data-tab="bilingual">Confronto affiancato</button>
+            <button class="tab-btn" type="button" data-tab="translated">Solo tradotto (modificabile)</button>
+            <button class="tab-btn" type="button" data-tab="original">Testo originale / OCR</button>
+          </div>
+          <div id="tabPanelBilingual" class="tab-panel active">
+            <div id="bilingualList" class="bilingual-list"></div>
+          </div>
+          <div id="tabPanelTranslated" class="tab-panel">
+            <div id="translatedEditList" class="bilingual-list"></div>
+          </div>
+          <div id="tabPanelOriginal" class="tab-panel">
+            <textarea id="origAllTextArea" class="ocr-preview-text" readonly style="min-height:220px"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Area Griglia Pagine -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Area di Lavoro — Pagine (<span id="selectedPagesCount">0</span> selezionate su <span id="totalPagesCount">0</span>)
+          </h2>
+          <span style="font-size:0.75rem; color:var(--text-subtle)">Trascina le schede per riordinare o mescolare più PDF</span>
+        </div>
+
+        <!-- Barra strumenti rapida -->
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <button id="selectAllBtn" class="btn btn-sm" type="button">Seleziona tutte</button>
+            <button id="deselectAllBtn" class="btn btn-sm" type="button">Deseleziona tutte</button>
+            <button id="invertSelBtn" class="btn btn-sm" type="button">Inverti selezione</button>
+          </div>
+          <div class="toolbar-sep"></div>
+          <div class="range-apply-box">
+            <input id="quickRangeInput" class="input" placeholder="es. 1-3, 5, 7-9" title="Seleziona intervalli di pagine" />
+            <button id="applyQuickRangeBtn" class="btn btn-sm" type="button">Applica</button>
+          </div>
+          <div class="toolbar-sep"></div>
+          <div class="toolbar-group">
+            <button id="rotateAllLeftBtn" class="btn btn-sm" type="button" title="Ruota tutte le pagine di -90°">Tutte -90°</button>
+            <button id="rotateAllRightBtn" class="btn btn-sm" type="button" title="Ruota tutte le pagine di +90°">Tutte +90°</button>
+            <button id="rotateAll180Btn" class="btn btn-sm" type="button" title="Ruota tutte le pagine di 180°">Tutte 180°</button>
+            <button id="resetRotAllBtn" class="btn btn-sm" type="button">Ripristina rotazioni</button>
+          </div>
+          <div class="toolbar-sep"></div>
+          <div class="toolbar-group">
+            <button id="sortByFileBtn" class="btn btn-sm" type="button">Riordina per file</button>
+            <button id="reverseOrderBtn" class="btn btn-sm" type="button">Inverti ordine</button>
+            <button id="clearAllBtn" class="btn btn-sm btn-danger-ghost" type="button">Svuota tutto</button>
+          </div>
+        </div>
+
+        <!-- Griglia Miniature -->
+        <div id="pagesGrid" class="pages-grid">
+          <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" style="opacity:0.45; margin-bottom:0.5rem"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <h3 style="margin:0 0 0.25rem; font-size:1rem">Nessun PDF caricato</h3>
+            <p style="margin:0; font-size:0.84rem">Trascina o carica uno o più file PDF dal pannello a sinistra per visualizzare le miniature, ruotare singole pagine, riordinarle ed elaborarle.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       MODALE PASSWORD
+       ===================================================================== -->
+  <div id="passwordModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pwdModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="pwdModalTitle">🔒 PDF protetto da password</h3>
+        <button id="pwdCancelBtn" class="btn btn-sm btn-icon" type="button" aria-label="Chiudi">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0; font-size:0.86rem">
+          Il file <strong id="pwdFileName"></strong> richiede una password di apertura per essere sbloccato e visualizzato.
+        </p>
+        <div>
+          <label class="field-label" for="pwdModalInput">Inserisci la password</label>
+          <input id="pwdModalInput" type="password" class="input" placeholder="Password del PDF..." autocomplete="off" />
+        </div>
+        <p id="pwdModalError" class="error-inline hidden"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="pwdSkipBtn" class="btn" type="button">Salta file</button>
+        <button id="pwdSubmitBtn" class="btn btn-primary" type="button">Sblocca e Carica</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODALE ANTEPRIMA INGRANDITA
+       ===================================================================== -->
+  <div id="previewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="modal-dialog large">
+      <div class="modal-header">
+        <h3 id="previewModalTitle">Anteprima pagina</h3>
+        <div style="display:flex; gap:0.35rem; align-items:center">
+          <button id="previewRotLeftBtn" class="btn btn-sm" type="button">↺ -90°</button>
+          <button id="previewRotRightBtn" class="btn btn-sm" type="button">↻ +90°</button>
+          <button id="previewRot180Btn" class="btn btn-sm" type="button">180°</button>
+          <button id="previewCloseBtn" class="btn btn-sm btn-icon" type="button" aria-label="Chiudi">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="preview-canvas-stage">
+          <canvas id="previewCanvas"></canvas>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="previewMetaText" style="margin-right:auto; font-size:0.8rem; color:var(--text-subtle)"></span>
+        <button id="previewDoneBtn" class="btn btn-primary" type="button">Chiudi anteprima</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenitore Toast -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    /* =====================================================================
+       CONFIGURAZIONE LIBRERIE & STATO GLOBALE
+       ===================================================================== */
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const FILE_COLORS = [
+      '#2563eb', '#059669', '#d97706', '#7c3aed',
+      '#db2777', '#0891b2', '#dc2626', '#4f46e5'
+    ];
+
+    const COMPRESS_PRESETS = {
+      light:      { scale: 2.0,  quality: 0.82 },
+      balanced:   { scale: 1.5,  quality: 0.65 },
+      aggressive: { scale: 1.15, quality: 0.45 },
+      extreme:    { scale: 0.9,  quality: 0.35 }
+    };
+
+    const state = {
+      files: [],          // { id, name, size, color, bytes, password, lockStatus, pageCount, pdfJsDoc }
+      pages: [],          // { id, fileId, originalPageNum, origRotation, userRotation, selected, thumbUrl }
+      colorIndex: 0,
+      draggedPageId: null,
+      previewPageId: null,
+      cancelRequested: false,
+      abortController: null,
+      isProcessing: false,
+      ocrWorker: null,
+      ocrWorkerLang: null,
+      lastResultBlob: null,
+      lastResultFilename: '',
+      lastOcrText: '',
+      lastTranslations: [] // [{ pageLabel, originalText, translatedText }]
+    };
+
+    const LANG_NAMES = {
+      auto: 'Rilevamento automatico',
+      it: 'Italiano', en: 'Inglese', fr: 'Francese', de: 'Tedesco',
+      es: 'Spagnolo', pt: 'Portoghese', nl: 'Olandese', pl: 'Polacco',
+      ru: 'Russo', zh: 'Cinese', ja: 'Giapponese', ar: 'Arabo'
+    };
+    const NON_LATIN_LANGS = new Set(['ru', 'zh', 'ja', 'ar']);
+
+    /* =====================================================================
+       UTILITY GENERALI
+       ===================================================================== */
+    const $ = (id) => document.getElementById(id);
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      const kb = bytes / 1024;
+      if (kb < 1024) return kb.toFixed(1) + ' KB';
+      return (kb / 1024).toFixed(2) + ' MB';
+    }
+
+    function shortName(name, max = 14) {
+      if (name.length <= max) return name;
+      return name.slice(0, max - 3) + '...';
+    }
+
+    function normalizeAngle(deg) {
+      return ((deg % 360) + 360) % 360;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = $('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 3600);
+    }
+
+    function appendLog(msg) {
+      const box = $('logBox');
+      const line = document.createElement('div');
+      const now = new Date().toLocaleTimeString('it-IT');
+      line.textContent = `[${now}] ${msg}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function sanitizeFilename(name) {
+      return (name || 'documento_elaborato').trim().replace(/[\\/:*?"<>|]+/g, '_') || 'documento_elaborato';
+    }
+
+    /**
+     * Sanifica stringhe per StandardFonts.Helvetica (codifica WinAnsi) in pdf-lib
+     * evitando errori runtime su virgolette tipografiche, trattini o simboli rari.
+     */
+    function sanitizeForWinAnsi(str) {
+      if (!str) return '';
+      return str
+        .replace(/[\u2018\u2019\u201A\u201B\u2032\u00B4]/g, "'")
+        .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+        .replace(/[\u2013\u2014\u2015\u2212]/g, '-')
+        .replace(/\u2026/g, '...')
+        .replace(/[\u00A0\u2000-\u200B\u202F\u205F\u3000]/g, ' ')
+        .replace(/\uFB01/g, 'fi')
+        .replace(/\uFB02/g, 'fl')
+        .replace(/[^\x20-\x7E\xA1-\xFF]/g, '');
+    }
+
+    /**
+     * Parsa una stringa di intervalli tipo "1-3, 5, 7-9" rispetto a un massimo di pagine.
+     * Ritorna { groups: [[0,1,2], [4], [6,7,8]] } (indici 0-based) oppure { error: "..." }.
+     */
+    function parseRanges(input, maxPages) {
+      const clean = (input || '').trim();
+      if (!clean) return { error: 'Inserisci almeno un intervallo (es. 1-3, 5).' };
+      const parts = clean.split(',').map(p => p.trim()).filter(Boolean);
+      const groups = [];
+      for (const part of parts) {
+        const m = part.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+        if (!m) {
+          return { error: `Formato non valido: "${part}". Usa numeri o intervalli come 1-3.` };
+        }
+        const start = parseInt(m[1], 10);
+        const end = m[2] ? parseInt(m[2], 10) : start;
+        if (start < 1 || end < 1 || start > maxPages || end > maxPages) {
+          return { error: `Intervallo fuori limite (${part}). Pagine disponibili: 1-${maxPages}.` };
+        }
+        if (start > end) {
+          return { error: `Intervallo invertito: "${part}".` };
+        }
+        const g = [];
+        for (let i = start; i <= end; i++) g.push(i - 1);
+        groups.push(g);
+      }
+      return { groups };
+    }
+
+    /* =====================================================================
+       TEMA CHIARO / SCURO
+       ===================================================================== */
+    $('themeToggleBtn').addEventListener('click', () => {
+      const isDark = document.body.classList.toggle('dark');
+      $('themeLabel').textContent = isDark ? 'Chiaro' : 'Scuro';
+      $('themeIcon').innerHTML = isDark
+        ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+    });
+
+    /* =====================================================================
+       GESTIONE TOGGLE OPERAZIONI & UI
+       ===================================================================== */
+    function toggleOpByCard(checkboxId, event) {
+      const cb = $(checkboxId);
+      cb.checked = !cb.checked;
+      cb.dispatchEvent(new Event('change'));
+    }
+
+    function syncOpBlocks() {
+      const pairs = [
+        ['unlockToggle', 'opUnlockBlock', 'opUnlockBody'],
+        ['ocrToggle', 'opOcrBlock', 'opOcrBody'],
+        ['compressToggle', 'opCompressBlock', 'opCompressBody'],
+        ['translateToggle', 'opTranslateBlock', 'opTranslateBody']
+      ];
+      for (const [cbId, blockId, bodyId] of pairs) {
+        const active = $(cbId).checked;
+        $(blockId).classList.toggle('active', active);
+        $(bodyId).classList.toggle('hidden', !active);
+      }
+      updateActionSummary();
+    }
+
+    ['unlockToggle', 'ocrToggle', 'compressToggle', 'translateToggle'].forEach(id => {
+      $(id).addEventListener('change', syncOpBlocks);
+    });
+
+    // Gestione controlli modulo Traduzione
+    try {
+      const savedKey = localStorage.getItem('pdf_studio_gemini_key');
+      if (savedKey) {
+        $('geminiApiKeyInput').value = savedKey;
+        $('geminiRememberKey').checked = true;
+      }
+    } catch (_) {}
+
+    function syncGeminiKeyStorage() {
+      try {
+        if ($('geminiRememberKey').checked) {
+          localStorage.setItem('pdf_studio_gemini_key', $('geminiApiKeyInput').value.trim());
+        } else {
+          localStorage.removeItem('pdf_studio_gemini_key');
+        }
+      } catch (_) {}
+    }
+    $('geminiRememberKey').addEventListener('change', syncGeminiKeyStorage);
+    $('geminiApiKeyInput').addEventListener('input', () => {
+      if ($('geminiRememberKey').checked) syncGeminiKeyStorage();
+    });
+
+    $('transEngine').addEventListener('change', () => {
+      const eng = $('transEngine').value;
+      $('transGeminiOpts').classList.toggle('hidden', eng !== 'gemini');
+      $('transMyMemoryOpts').classList.toggle('hidden', eng !== 'mymemory');
+      $('transLibreOpts').classList.toggle('hidden', eng !== 'libretranslate');
+    });
+
+    $('transGlossaryToggle').addEventListener('change', () => {
+      $('transGlossaryInput').classList.toggle('hidden', !$('transGlossaryToggle').checked);
+    });
+
+    $('transTargetLang').addEventListener('change', () => {
+      const tgt = $('transTargetLang').value;
+      $('nonLatinWarning').classList.toggle('hidden', !NON_LATIN_LANGS.has(tgt));
+    });
+
+    $('swapLangBtn').addEventListener('click', () => {
+      const src = $('transSourceLang').value;
+      const tgt = $('transTargetLang').value;
+      if (src === 'auto') {
+        showToast('Seleziona una lingua sorgente specifica per poter invertire.', 'warning');
+        return;
+      }
+      $('transSourceLang').value = tgt;
+      $('transTargetLang').value = src;
+      $('nonLatinWarning').classList.toggle('hidden', !NON_LATIN_LANGS.has(src));
+    });
+
+    // Schede Visualizzatore Traduzione
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        $('tabPanelBilingual').classList.toggle('active', target === 'bilingual');
+        $('tabPanelTranslated').classList.toggle('active', target === 'translated');
+        $('tabPanelOriginal').classList.toggle('active', target === 'original');
+      });
+    });
+
+    $('allInOneBtn').addEventListener('click', () => {
+      $('unlockToggle').checked = true;
+      $('ocrToggle').checked = true;
+      $('compressToggle').checked = true;
+      $('translateToggle').checked = true;
+      syncOpBlocks();
+      showToast('Modalità "Tutto Assieme" attivata: Sblocca + OCR + Compressione + Traduzione', 'success');
+    });
+
+    $('allInOneBtn').addEventListener('click', () => {
+      $('unlockToggle').checked = true;
+      $('ocrToggle').checked = true;
+      $('compressToggle').checked = true;
+      syncOpBlocks();
+      showToast('Modalità "Tutto Assieme" attivata: Sblocca + OCR + Compressione + Rotazioni', 'success');
+    });
+
+    document.querySelectorAll('input[name="exportMode"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const mode = document.querySelector('input[name="exportMode"]:checked').value;
+        $('rangesInputWrap').classList.toggle('hidden', mode !== 'ranges');
+        $('everyNInputWrap').classList.toggle('hidden', mode !== 'everyN');
+        validateExportRanges();
+        updateActionSummary();
+      });
+    });
+
+    $('exportRangesInput').addEventListener('input', validateExportRanges);
+
+    function validateExportRanges() {
+      const mode = document.querySelector('input[name="exportMode"]:checked').value;
+      const errEl = $('rangesError');
+      if (mode !== 'ranges') {
+        errEl.classList.add('hidden');
+        return true;
+      }
+      const selCount = state.pages.filter(p => p.selected).length;
+      if (!selCount) {
+        errEl.classList.add('hidden');
+        return true;
+      }
+      const res = parseRanges($('exportRangesInput').value, selCount);
+      if (res.error) {
+        errEl.textContent = res.error;
+        errEl.classList.remove('hidden');
+        return false;
+      }
+      errEl.classList.add('hidden');
+      return true;
+    }
+
+    function updateActionSummary() {
+      const selCount = state.pages.filter(p => p.selected).length;
+      const totalCount = state.pages.length;
+      const rotCount = state.pages.filter(p => normalizeAngle(p.userRotation) !== 0).length;
+
+      $('selectedPagesCount').textContent = selCount;
+      $('totalPagesCount').textContent = totalCount;
+      $('rotatedCountBadge').textContent =
+        rotCount === 1 ? '1 pagina ruotata' : `${rotCount} pagine ruotate`;
+
+      const btn = $('processBtn');
+      if (state.isProcessing) {
+        btn.disabled = true;
+        btn.textContent = 'Elaborazione in corso...';
+        return;
+      }
+      if (selCount === 0) {
+        btn.disabled = true;
+        btn.textContent = totalCount === 0
+          ? 'Carica almeno un PDF per iniziare'
+          : 'Seleziona almeno una pagina';
+        return;
+      }
+
+      const actions = [];
+      if ($('unlockToggle').checked) actions.push('Sblocca');
+      if ($('ocrToggle').checked) actions.push('OCR');
+      if ($('compressToggle').checked) actions.push('Compressione');
+      if ($('translateToggle').checked) actions.push('Traduci');
+      if (rotCount > 0) actions.push('Rotazioni');
+
+      const summary = actions.length ? ` (${actions.join(' + ')})` : '';
+      const mode = document.querySelector('input[name="exportMode"]:checked').value;
+      const modeTag = mode === 'merge' ? '' : ' [ZIP]';
+      btn.disabled = false;
+      btn.textContent = `Elabora ${selCount} ${selCount === 1 ? 'pagina' : 'pagine'}${summary}${modeTag} e Scarica`;
+    }
+
+    /* =====================================================================
+       CARICAMENTO FILE PDF (MULTIPLO + GESTIONE PASSWORD)
+       ===================================================================== */
+    const dropzone = $('dropzone');
+    const fileInput = $('fileInput');
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    $('addMoreBtn').addEventListener('click', () => fileInput.click());
+
+    ['dragenter', 'dragover'].forEach(ev => {
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer?.files?.length) {
+        handleFiles(Array.from(e.dataTransfer.files));
+      }
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files?.length) {
+        handleFiles(Array.from(fileInput.files));
+        fileInput.value = '';
+      }
+    });
+
+    function promptPasswordModal(fileName, errorText = '') {
+      return new Promise((resolve) => {
+        const modal = $('passwordModal');
+        const input = $('pwdModalInput');
+        const err = $('pwdModalError');
+        $('pwdFileName').textContent = fileName;
+        input.value = '';
+        if (errorText) {
+          err.textContent = errorText;
+          err.classList.remove('hidden');
+        } else {
+          err.classList.add('hidden');
+        }
+        modal.classList.add('open');
+        setTimeout(() => input.focus(), 60);
+
+        const cleanup = () => {
+          modal.classList.remove('open');
+          $('pwdSubmitBtn').onclick = null;
+          $('pwdSkipBtn').onclick = null;
+          $('pwdCancelBtn').onclick = null;
+          input.onkeydown = null;
+        };
+
+        $('pwdSubmitBtn').onclick = () => {
+          const val = input.value;
+          cleanup();
+          resolve(val);
+        };
+        $('pwdSkipBtn').onclick = () => { cleanup(); resolve(null); };
+        $('pwdCancelBtn').onclick = () => { cleanup(); resolve(null); };
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') {
+            const val = input.value;
+            cleanup();
+            resolve(val);
+          }
+        };
+      });
+    }
+
+    async function loadPdfWithPassword(bytes, fileName, initialPassword = '') {
+      let password = initialPassword || $('globalPassword').value || undefined;
+      let usedPassword = password || '';
+      let hadOpenPassword = false;
+
+      while (true) {
+        try {
+          const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), password });
+          const pdfDoc = await loadingTask.promise;
+          return { pdfDoc, password: usedPassword, hadOpenPassword };
+        } catch (err) {
+          if (err && err.name === 'PasswordException') {
+            hadOpenPassword = true;
+            const errMsg = err.code === 2
+              ? 'Password errata. Riprova.'
+              : '';
+            const entered = await promptPasswordModal(fileName, errMsg);
+            if (entered === null) return null; // utente ha saltato il file
+            password = entered;
+            usedPassword = entered;
+          } else {
+            throw err;
+          }
+        }
+      }
+    }
+
+    async function handleFiles(fileArray) {
+      const pdfFiles = fileArray.filter(f =>
+        f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+      );
+      if (!pdfFiles.length) {
+        showToast('Seleziona solo file PDF validi.', 'warning');
+        return;
+      }
+
+      for (const file of pdfFiles) {
+        try {
+          const buffer = await file.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+
+          const loaded = await loadPdfWithPassword(bytes, file.name);
+          if (!loaded) {
+            showToast(`File saltato: ${file.name}`, 'warning');
+            continue;
+          }
+
+          const { pdfDoc, password, hadOpenPassword } = loaded;
+
+          // Rileva se ha restrizioni o crittografia tramite pdf-lib
+          let lockStatus = hadOpenPassword ? 'locked' : 'free';
+          if (lockStatus === 'free') {
+            try {
+              await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: false });
+            } catch (e) {
+              lockStatus = 'restricted';
+            }
+          }
+
+          const fileId = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          const color = FILE_COLORS[state.colorIndex % FILE_COLORS.length];
+          state.colorIndex++;
+
+          const fileEntry = {
+            id: fileId,
+            name: file.name,
+            size: bytes.byteLength,
+            color,
+            bytes,
+            password,
+            lockStatus,
+            pageCount: pdfDoc.numPages,
+            pdfJsDoc: pdfDoc
+          };
+          state.files.push(fileEntry);
+          renderSourceFiles();
+
+          // Genera le miniature reali a bassa risoluzione
+          showToast(`Caricamento miniature di ${file.name} (${pdfDoc.numPages} pag.)...`);
+          for (let p = 1; p <= pdfDoc.numPages; p++) {
+            const page = await pdfDoc.getPage(p);
+            const origRotation = normalizeAngle(page.rotate || 0);
+            const viewport = page.getViewport({ scale: 0.36 });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            const thumbUrl = canvas.toDataURL('image/jpeg', 0.72);
+
+            state.pages.push({
+              id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              fileId,
+              originalPageNum: p,
+              origRotation,
+              userRotation: 0,
+              selected: true,
+              thumbUrl
+            });
+          }
+
+          renderPagesGrid();
+          updateActionSummary();
+          validateExportRanges();
+          showToast(`${file.name} aggiunto (${pdfDoc.numPages} pagine).`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast(`Errore caricando "${file.name}": ${err.message || err}`, 'error');
+        }
+      }
+    }
+
+    function renderSourceFiles() {
+      const list = $('sourceFilesList');
+      list.innerHTML = '';
+      if (!state.files.length) return;
+
+      for (const f of state.files) {
+        const el = document.createElement('div');
+        el.className = 'file-item';
+
+        const pillClass = f.lockStatus === 'locked'
+          ? 'pill-locked'
+          : f.lockStatus === 'restricted'
+            ? 'pill-restricted'
+            : 'pill-free';
+        const pillText = f.lockStatus === 'locked'
+          ? '🔒 Protetto'
+          : f.lockStatus === 'restricted'
+            ? '🛡 Restrizioni'
+            : '✓ Libero';
+
+        el.innerHTML = `
+          <span class="file-color-dot" style="background:${f.color}"></span>
+          <div class="file-meta">
+            <div class="file-name" title="${f.name}">${f.name}</div>
+            <div class="file-sub">
+              <span>${formatBytes(f.size)}</span>
+              <span>• ${f.pageCount} pag.</span>
+              <span class="status-pill ${pillClass}">${pillText}</span>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-icon btn-danger-ghost" type="button" title="Rimuovi file e sue pagine">✕</button>
+        `;
+        el.querySelector('button').addEventListener('click', () => removeSourceFile(f.id));
+        list.appendChild(el);
+      }
+    }
+
+    function removeSourceFile(fileId) {
+      state.files = state.files.filter(f => f.id !== fileId);
+      state.pages = state.pages.filter(p => p.fileId !== fileId);
+      renderSourceFiles();
+      renderPagesGrid();
+      updateActionSummary();
+      validateExportRanges();
+    }
+
+    /* =====================================================================
+       GRIGLIA VISIVA PAGINE (RIORDINO, ROTAZIONE, SELEZIONE, ANTEPRIMA)
+       ===================================================================== */
+    function renderPagesGrid() {
+      const grid = $('pagesGrid');
+      grid.innerHTML = '';
+
+      if (!state.pages.length) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" style="opacity:0.45; margin-bottom:0.5rem"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <h3 style="margin:0 0 0.25rem; font-size:1rem">Nessun PDF caricato</h3>
+            <p style="margin:0; font-size:0.84rem">Trascina o carica uno o più file PDF dal pannello a sinistra per visualizzare le miniature, ruotare singole pagine, riordinarle ed elaborarle.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const fileMap = new Map(state.files.map(f => [f.id, f]));
+
+      state.pages.forEach((p, idx) => {
+        const f = fileMap.get(p.fileId);
+        if (!f) return;
+        const rot = normalizeAngle(p.userRotation);
+        const card = document.createElement('article');
+        card.className = `page-card${p.selected ? '' : ' deselected'}`;
+        card.draggable = true;
+        card.dataset.id = p.id;
+
+        card.innerHTML = `
+          <div class="page-card-top">
+            <div class="page-origin" title="${f.name} • Pagina ${p.originalPageNum}">
+              <span class="file-color-dot" style="background:${f.color}"></span>
+              <span class="page-origin-text">${shortName(f.name, 13)} • P.${p.originalPageNum}</span>
+            </div>
+            <span class="page-pos-badge">#${idx + 1}</span>
+          </div>
+          <div class="page-thumb-wrap" title="Clicca per anteprima ingrandita ad alta risoluzione">
+            <img class="page-thumb-img" src="${p.thumbUrl}" alt="Pagina ${p.originalPageNum}" style="transform: rotate(${rot}deg);" draggable="false" />
+            <span class="rotation-badge${rot !== 0 ? ' rotated' : ''}">${rot}°</span>
+          </div>
+          <div class="page-controls">
+            <button class="page-ctrl-btn" data-act="rotL" title="Ruota -90°">↺</button>
+            <button class="page-ctrl-btn" data-act="rotR" title="Ruota +90°">↻</button>
+            <button class="page-ctrl-btn" data-act="rot180" title="Ruota 180°">180</button>
+            <button class="page-ctrl-btn" data-act="zoom" title="Anteprima ingrandita">🔍</button>
+            <button class="page-ctrl-btn" data-act="left" title="Sposta prima" ${idx === 0 ? 'disabled' : ''}>←</button>
+            <button class="page-ctrl-btn" data-act="right" title="Sposta dopo" ${idx === state.pages.length - 1 ? 'disabled' : ''}>→</button>
+            <button class="page-ctrl-btn del" data-act="remove" title="Rimuovi pagina">🗑</button>
+          </div>
+          <div class="page-select-row">
+            <label class="check-row" style="font-weight:600">
+              <input type="checkbox" ${p.selected ? 'checked' : ''} data-act="select" />
+              Includi
+            </label>
+            <span style="color:var(--text-subtle); font-size:0.7rem">${rot === 0 ? 'Originale' : '+' + rot + '°'}</span>
+          </div>
+        `;
+
+        // Click sulla miniatura -> anteprima
+        card.querySelector('.page-thumb-wrap').addEventListener('click', () => openPreviewModal(p.id));
+
+        // Checkbox inclusione
+        card.querySelector('[data-act="select"]').addEventListener('change', (e) => {
+          p.selected = e.target.checked;
+          card.classList.toggle('deselected', !p.selected);
+          updateActionSummary();
+          validateExportRanges();
+        });
+
+        // Pulsanti azione
+        card.querySelectorAll('[data-act]').forEach(btn => {
+          if (btn.tagName !== 'BUTTON') return;
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.act;
+            if (act === 'rotL') { p.userRotation = normalizeAngle(p.userRotation - 90); renderPagesGrid(); updateActionSummary(); }
+            if (act === 'rotR') { p.userRotation = normalizeAngle(p.userRotation + 90); renderPagesGrid(); updateActionSummary(); }
+            if (act === 'rot180') { p.userRotation = normalizeAngle(p.userRotation + 180); renderPagesGrid(); updateActionSummary(); }
+            if (act === 'zoom') { openPreviewModal(p.id); }
+            if (act === 'left' && idx > 0) {
+              const tmp = state.pages[idx - 1];
+              state.pages[idx - 1] = state.pages[idx];
+              state.pages[idx] = tmp;
+              renderPagesGrid();
+            }
+            if (act === 'right' && idx < state.pages.length - 1) {
+              const tmp = state.pages[idx + 1];
+              state.pages[idx + 1] = state.pages[idx];
+              state.pages[idx] = tmp;
+              renderPagesGrid();
+            }
+            if (act === 'remove') {
+              state.pages.splice(idx, 1);
+              renderPagesGrid();
+              updateActionSummary();
+              validateExportRanges();
+            }
+          });
+        });
+
+        // Drag & Drop HTML5 tra schede pagina
+        card.addEventListener('dragstart', (e) => {
+          state.draggedPageId = p.id;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          state.draggedPageId = null;
+          card.classList.remove('dragging');
+          grid.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (state.draggedPageId && state.draggedPageId !== p.id) {
+            card.classList.add('drag-over');
+          }
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (!state.draggedPageId || state.draggedPageId === p.id) return;
+          const fromIdx = state.pages.findIndex(x => x.id === state.draggedPageId);
+          const toIdx = state.pages.findIndex(x => x.id === p.id);
+          if (fromIdx < 0 || toIdx < 0) return;
+          const [moved] = state.pages.splice(fromIdx, 1);
+          state.pages.splice(toIdx, 0, moved);
+          renderPagesGrid();
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    /* Barra strumenti rapida */
+    $('selectAllBtn').addEventListener('click', () => {
+      state.pages.forEach(p => p.selected = true);
+      renderPagesGrid(); updateActionSummary(); validateExportRanges();
+    });
+    $('deselectAllBtn').addEventListener('click', () => {
+      state.pages.forEach(p => p.selected = false);
+      renderPagesGrid(); updateActionSummary(); validateExportRanges();
+    });
+    $('invertSelBtn').addEventListener('click', () => {
+      state.pages.forEach(p => p.selected = !p.selected);
+      renderPagesGrid(); updateActionSummary(); validateExportRanges();
+    });
+    $('applyQuickRangeBtn').addEventListener('click', () => {
+      if (!state.pages.length) return;
+      const res = parseRanges($('quickRangeInput').value, state.pages.length);
+      if (res.error) { showToast(res.error, 'error'); return; }
+      const selectedSet = new Set(res.groups.flat());
+      state.pages.forEach((p, idx) => p.selected = selectedSet.has(idx));
+      renderPagesGrid(); updateActionSummary(); validateExportRanges();
+      showToast(`Selezione applicata (${selectedSet.size} pagine).`, 'success');
+    });
+    $('rotateAllLeftBtn').addEventListener('click', () => {
+      state.pages.forEach(p => p.userRotation = normalizeAngle(p.userRotation - 90));
+      renderPagesGrid(); updateActionSummary();
+    });
+    $('rotateAllRightBtn').addEventListener('click', () => {
+      state.pages.forEach(p => p.userRotation = normalizeAngle(p.userRotation + 90));
+      renderPagesGrid(); updateActionSummary();
+    });
+    $('rotateAll180Btn').addEventListener('click', () => {
+      state.pages.forEach(p => p.userRotation = normalizeAngle(p.userRotation + 180));
+      renderPagesGrid(); updateActionSummary();
+    });
+    $('resetRotAllBtn').addEventListener('click', () => {
+      state.pages.forEach(p => p.userRotation = 0);
+      renderPagesGrid(); updateActionSummary();
+    });
+    $('sortByFileBtn').addEventListener('click', () => {
+      const orderMap = new Map(state.files.map((f, i) => [f.id, i]));
+      state.pages.sort((a, b) => {
+        const diff = (orderMap.get(a.fileId) ?? 0) - (orderMap.get(b.fileId) ?? 0);
+        return diff !== 0 ? diff : a.originalPageNum - b.originalPageNum;
+      });
+      renderPagesGrid();
+    });
+    $('reverseOrderBtn').addEventListener('click', () => {
+      state.pages.reverse();
+      renderPagesGrid();
+    });
+    $('clearAllBtn').addEventListener('click', () => {
+      state.files = [];
+      state.pages = [];
+      state.colorIndex = 0;
+      $('resultBox').classList.remove('visible');
+      renderSourceFiles();
+      renderPagesGrid();
+      updateActionSummary();
+    });
+
+    /* =====================================================================
+       MODALE ANTEPRIMA AD ALTA RISOLUZIONE
+       ===================================================================== */
+    async function renderPreviewCanvas() {
+      const p = state.pages.find(x => x.id === state.previewPageId);
+      if (!p) return;
+      const f = state.files.find(x => x.id === p.fileId);
+      if (!f) return;
+
+      const totalRot = normalizeAngle(p.origRotation + p.userRotation);
+      $('previewModalTitle').textContent = `Anteprima — ${f.name} (Pag. ${p.originalPageNum})`;
+      $('previewMetaText').textContent = `Rotazione utente: ${normalizeAngle(p.userRotation)}° (totale: ${totalRot}°)`;
+
+      const page = await f.pdfJsDoc.getPage(p.originalPageNum);
+      const viewport = page.getViewport({ scale: 1.5, rotation: totalRot });
+      const canvas = $('previewCanvas');
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+    }
+
+    function openPreviewModal(pageId) {
+      state.previewPageId = pageId;
+      $('previewModal').classList.add('open');
+      renderPreviewCanvas().catch(err => showToast('Errore anteprima: ' + err.message, 'error'));
+    }
+
+    function closePreviewModal() {
+      $('previewModal').classList.remove('open');
+      state.previewPageId = null;
+    }
+
+    $('previewCloseBtn').addEventListener('click', closePreviewModal);
+    $('previewDoneBtn').addEventListener('click', closePreviewModal);
+    $('previewRotLeftBtn').addEventListener('click', () => {
+      const p = state.pages.find(x => x.id === state.previewPageId);
+      if (!p) return;
+      p.userRotation = normalizeAngle(p.userRotation - 90);
+      renderPagesGrid(); updateActionSummary(); renderPreviewCanvas();
+    });
+    $('previewRotRightBtn').addEventListener('click', () => {
+      const p = state.pages.find(x => x.id === state.previewPageId);
+      if (!p) return;
+      p.userRotation = normalizeAngle(p.userRotation + 90);
+      renderPagesGrid(); updateActionSummary(); renderPreviewCanvas();
+    });
+    $('previewRot180Btn').addEventListener('click', () => {
+      const p = state.pages.find(x => x.id === state.previewPageId);
+      if (!p) return;
+      p.userRotation = normalizeAngle(p.userRotation + 180);
+      renderPagesGrid(); updateActionSummary(); renderPreviewCanvas();
+    });
+
+    /* =====================================================================
+       GESTIONE WORKER OCR (TESSERACT.JS)
+       ===================================================================== */
+    async function ensureOcrWorker(lang) {
+      if (state.ocrWorker && state.ocrWorkerLang === lang) {
+        return state.ocrWorker;
+      }
+      if (state.ocrWorker) {
+        await state.ocrWorker.terminate();
+        state.ocrWorker = null;
+      }
+      appendLog(`Inizializzazione motore OCR Tesseract (${lang})...`);
+      const worker = await Tesseract.createWorker(lang);
+      state.ocrWorker = worker;
+      state.ocrWorkerLang = lang;
+      return worker;
+    }
+
+    async function terminateOcrWorker() {
+      if (state.ocrWorker) {
+        try { await state.ocrWorker.terminate(); } catch (_) {}
+        state.ocrWorker = null;
+        state.ocrWorkerLang = null;
+      }
+    }
+
+    $('resetWorkerBtn').addEventListener('click', async () => {
+      await terminateOcrWorker();
+      showToast('Worker OCR terminato e memoria liberata.', 'success');
+    });
+
+    /* =====================================================================
+       PIPELINE DI ELABORAZIONE (SBLOCCO + OCR + COMPRESSIONE + TRADUZIONE + SPLIT/MERGE)
+       ===================================================================== */
+    $('cancelBtn').addEventListener('click', () => {
+      state.cancelRequested = true;
+      if (state.abortController) {
+        try { state.abortController.abort(); } catch (_) {}
+      }
+      appendLog('Annullamento richiesto dall\'utente...');
+    });
+
+    $('downloadAgainBtn').addEventListener('click', () => {
+      if (state.lastResultBlob && state.lastResultFilename) {
+        triggerDownload(state.lastResultBlob, state.lastResultFilename);
+      }
+    });
+
+    $('toggleOcrPreviewBtn').addEventListener('click', () => {
+      const ta = $('ocrPreviewText');
+      const hidden = ta.classList.toggle('hidden');
+      $('toggleOcrPreviewBtn').textContent = hidden ? 'Mostra' : 'Nascondi';
+    });
+
+    $('copyOcrTextBtn').addEventListener('click', () => {
+      const ta = $('ocrPreviewText');
+      ta.classList.remove('hidden');
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Testo OCR copiato negli appunti!', 'success');
+      } catch (e) {
+        showToast('Impossibile copiare automaticamente.', 'warning');
+      }
+    });
+
+    $('downloadOcrTxtBtn').addEventListener('click', () => {
+      const base = sanitizeFilename($('outputNameInput').value);
+      const blob = new Blob([state.lastOcrText || ''], { type: 'text/plain;charset=utf-8' });
+      triggerDownload(blob, `${base}_ocr.txt`);
+    });
+
+    /* --- Utility Estrazione Testo Nativo & Chunking --- */
+    async function extractNativePageText(pdfPage) {
+      try {
+        const tc = await pdfPage.getTextContent();
+        let out = '';
+        let lastY = null;
+        for (const item of tc.items) {
+          if (!('str' in item)) continue;
+          const y = item.transform ? Math.round(item.transform[5]) : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 6) {
+            out += '\n';
+          } else if (out && !out.endsWith('\n') && !out.endsWith(' ')) {
+            out += ' ';
+          }
+          out += item.str;
+          lastY = y;
+        }
+        return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function splitTextIntoChunks(text, maxLen) {
+      const clean = (text || '').trim();
+      if (!clean) return [];
+      if (clean.length <= maxLen) return [clean];
+      const paragraphs = clean.split(/\n{2,}/);
+      const chunks = [];
+      let current = '';
+
+      for (const para of paragraphs) {
+        if (para.length > maxLen) {
+          const sentences = para.match(/[^.!?]+[.!?]*\s*/g) || [para];
+          for (const s of sentences) {
+            if ((current + s).length > maxLen) {
+              if (current.trim()) chunks.push(current.trim());
+              if (s.length > maxLen) {
+                for (let i = 0; i < s.length; i += maxLen) {
+                  chunks.push(s.slice(i, i + maxLen).trim());
+                }
+                current = '';
+              } else {
+                current = s;
+              }
+            } else {
+              current += s;
+            }
+          }
+        } else if ((current + '\n\n' + para).length > maxLen) {
+          if (current.trim()) chunks.push(current.trim());
+          current = para;
+        } else {
+          current = current ? (current + '\n\n' + para) : para;
+        }
+      }
+      if (current.trim()) chunks.push(current.trim());
+      return chunks;
+    }
+
+    /* --- Motori di Traduzione --- */
+    async function translateChunkGemini(text, srcLang, tgtLang, glossary, signal) {
+      const apiKey = $('geminiApiKeyInput').value.trim();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const srcName = LANG_NAMES[srcLang] || srcLang;
+      const tgtName = LANG_NAMES[tgtLang] || tgtLang;
+      const systemPrompt =
+        `Sei un traduttore tecnico professionale. Traduci fedelmente il testo da "${srcName}" a "${tgtName}". ` +
+        `Preserva paragrafi, elenchi, numeri, codici articolo e formattazione originale. ` +
+        `Restituisci SOLO la traduzione, senza commenti introduttivi o note.` +
+        (glossary ? `\nIstruzioni e glossario dell'utente:\n${glossary}` : '');
+
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] }
+        }),
+        signal
+      });
+      if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
+      const data = await res.json();
+      const translated = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!translated) throw new Error('Risposta Gemini vuota o inattesa.');
+      return translated.trim();
+    }
+
+    async function translateChunkMyMemory(text, srcLang, tgtLang, signal) {
+      const effectiveSrc = srcLang === 'auto' ? 'en' : srcLang;
+      const email = $('myMemoryEmail').value.trim();
+      const params = new URLSearchParams({
+        q: text,
+        langpair: `${effectiveSrc}|${tgtLang}`
+      });
+      if (email) params.set('de', email);
+      const res = await fetch(`https://api.mymemory.translated.net/get?${params.toString()}`, { signal });
+      if (!res.ok) throw new Error(`MyMemory HTTP ${res.status}`);
+      const data = await res.json();
+      if (data?.responseStatus && Number(data.responseStatus) !== 200) {
+        throw new Error(data.responseDetails || `MyMemory errore ${data.responseStatus}`);
+      }
+      return (data?.responseData?.translatedText || '').trim();
+    }
+
+    async function translateChunkLibre(text, srcLang, tgtLang, signal) {
+      const url = $('libreUrlInput').value.trim() || 'http://localhost:5000/translate';
+      const apiKey = $('libreApiKeyInput').value.trim();
+      const payload = {
+        q: text,
+        source: srcLang,
+        target: tgtLang,
+        format: 'text'
+      };
+      if (apiKey) payload.api_key = apiKey;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal
+      });
+      if (!res.ok) throw new Error(`LibreTranslate HTTP ${res.status}`);
+      const data = await res.json();
+      return (data?.translatedText || '').trim();
+    }
+
+    async function translateFullText(text, pageLabel, transOpts, signal) {
+      if (!text || !text.trim()) return '';
+      const maxLen = transOpts.engine === 'mymemory' ? 430 : 2600;
+      const chunks = splitTextIntoChunks(text, maxLen);
+      const translatedChunks = [];
+      for (let i = 0; i < chunks.length; i++) {
+        if (state.cancelRequested) throw new Error('Elaborazione annullata dall\'utente.');
+        appendLog(`Traduzione ${pageLabel} — blocco ${i + 1}/${chunks.length} (${transOpts.engine})`);
+        let out = '';
+        if (transOpts.engine === 'gemini') {
+          out = await translateChunkGemini(chunks[i], transOpts.srcLang, transOpts.tgtLang, transOpts.glossary, signal);
+        } else if (transOpts.engine === 'mymemory') {
+          out = await translateChunkMyMemory(chunks[i], transOpts.srcLang, transOpts.tgtLang, signal);
+          if (i < chunks.length - 1) await new Promise(r => setTimeout(r, 260));
+        } else {
+          out = await translateChunkLibre(chunks[i], transOpts.srcLang, transOpts.tgtLang, signal);
+        }
+        translatedChunks.push(out);
+      }
+      return translatedChunks.join('\n\n');
+    }
+
+    /* --- Impaginazione Pagina Tradotta in pdf-lib (WinAnsi Safe) --- */
+    function wrapTextForPdf(text, font, fontSize, maxWidth) {
+      const safe = sanitizeForWinAnsi(text || '');
+      const paragraphs = safe.split('\n');
+      const lines = [];
+      for (const para of paragraphs) {
+        if (!para.trim()) { lines.push(''); continue; }
+        const words = para.split(/\s+/);
+        let cur = '';
+        for (const w of words) {
+          const candidate = cur ? `${cur} ${w}` : w;
+          if (font.widthOfTextAtSize(candidate, fontSize) <= maxWidth) {
+            cur = candidate;
+          } else {
+            if (cur) lines.push(cur);
+            cur = w;
+          }
+        }
+        if (cur) lines.push(cur);
+      }
+      return lines;
+    }
+
+    function appendTranslatedPagesToPdf(outDoc, font, boldFont, title, translatedText, pageW = 595.28, pageH = 841.89) {
+      const margin = 46;
+      const fontSize = 10.2;
+      const lineHeight = 14.5;
+      const usableW = pageW - margin * 2;
+      const lines = wrapTextForPdf(translatedText || '(Nessun testo da tradurre)', font, fontSize, usableW);
+
+      let page = outDoc.addPage([pageW, pageH]);
+      let y = pageH - margin;
+
+      page.drawText(sanitizeForWinAnsi(title), {
+        x: margin, y, size: 9, font: boldFont, color: PDFLib.rgb(0.25, 0.35, 0.55)
+      });
+      y -= 18;
+
+      for (const line of lines) {
+        if (y < margin + 16) {
+          page = outDoc.addPage([pageW, pageH]);
+          y = pageH - margin;
+          page.drawText(sanitizeForWinAnsi(title + ' (segue)'), {
+            x: margin, y, size: 8.5, font: boldFont, color: PDFLib.rgb(0.4, 0.45, 0.55)
+          });
+          y -= 16;
+        }
+        if (line) {
+          page.drawText(line, {
+            x: margin, y, size: fontSize, font, color: PDFLib.rgb(0.1, 0.12, 0.16)
+          });
+        }
+        y -= lineHeight;
+      }
+    }
+
+    function renderTranslationReport() {
+      const wrap = $('translationReportWrap');
+      if (!state.lastTranslations.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+
+      const biList = $('bilingualList');
+      const editList = $('translatedEditList');
+      biList.innerHTML = '';
+      editList.innerHTML = '';
+
+      const origAll = [];
+      state.lastTranslations.forEach((item, idx) => {
+        origAll.push(`=== ${item.pageLabel} ===\n${item.originalText}`);
+
+        const card = document.createElement('div');
+        card.className = 'bilingual-card';
+        card.innerHTML = `
+          <div class="bilingual-card-head">
+            <span>${item.pageLabel}</span>
+            <button class="btn btn-sm" type="button">Copia traduzione</button>
+          </div>
+          <div class="bilingual-cols">
+            <div class="bilingual-col">
+              <span class="bilingual-col-label">Originale</span>
+              <div></div>
+            </div>
+            <div class="bilingual-col">
+              <span class="bilingual-col-label">Tradotto</span>
+              <div></div>
+            </div>
+          </div>
+        `;
+        const cols = card.querySelectorAll('.bilingual-col div');
+        cols[0].textContent = item.originalText || '(nessun testo)';
+        cols[1].textContent = item.translatedText || '(nessuna traduzione)';
+        card.querySelector('button').addEventListener('click', () => {
+          const tmp = document.createElement('textarea');
+          tmp.value = item.translatedText || '';
+          document.body.appendChild(tmp);
+          tmp.select();
+          try { document.execCommand('copy'); showToast(`Copiata traduzione di ${item.pageLabel}`, 'success'); } catch (_) {}
+          tmp.remove();
+        });
+        biList.appendChild(card);
+
+        const editCard = document.createElement('div');
+        editCard.className = 'translated-edit-card';
+        editCard.innerHTML = `
+          <div class="bilingual-card-head"><span>${item.pageLabel} — Traduzione modificabile</span></div>
+          <textarea data-idx="${idx}"></textarea>
+        `;
+        const ta = editCard.querySelector('textarea');
+        ta.value = item.translatedText || '';
+        ta.addEventListener('input', () => {
+          state.lastTranslations[idx].translatedText = ta.value;
+        });
+        editList.appendChild(editCard);
+      });
+
+      $('origAllTextArea').value = origAll.join('\n\n');
+    }
+
+    $('downloadOrigTxtBtn').addEventListener('click', () => {
+      const base = sanitizeFilename($('outputNameInput').value);
+      const txt = state.lastTranslations.map(t => `=== ${t.pageLabel} ===\n${t.originalText}`).join('\n\n');
+      triggerDownload(new Blob([txt], { type: 'text/plain;charset=utf-8' }), `${base}_originale.txt`);
+    });
+    $('downloadTransTxtBtn').addEventListener('click', () => {
+      const base = sanitizeFilename($('outputNameInput').value);
+      const txt = state.lastTranslations.map(t => `=== ${t.pageLabel} ===\n${t.translatedText}`).join('\n\n');
+      triggerDownload(new Blob([txt], { type: 'text/plain;charset=utf-8' }), `${base}_tradotto.txt`);
+    });
+    $('downloadBilingualMdBtn').addEventListener('click', () => {
+      const base = sanitizeFilename($('outputNameInput').value);
+      const md = state.lastTranslations.map(t =>
+        `## ${t.pageLabel}\n\n### Originale\n\n${t.originalText}\n\n### Traduzione\n\n${t.translatedText}`
+      ).join('\n\n---\n\n');
+      triggerDownload(new Blob([md], { type: 'text/markdown;charset=utf-8' }), `${base}_bilingue.md`);
+    });
+    $('printUnicodeBtn').addEventListener('click', () => {
+      const win = window.open('', '_blank');
+      if (!win) { showToast('Consenti i popup per stampare il PDF Unicode.', 'warning'); return; }
+      const bodyHtml = state.lastTranslations.map(t => `
+        <section style="page-break-after:always; margin-bottom:24px;">
+          <h2 style="font-size:14px; color:#2563eb; border-bottom:1px solid #cbd5e1; padding-bottom:6px;">${t.pageLabel}</h2>
+          <div style="white-space:pre-wrap; font-size:13px; line-height:1.55;">${(t.translatedText || '').replace(/</g, '&lt;')}</div>
+        </section>
+      `).join('');
+      win.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Traduzione PDF Unicode</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:28px;color:#0f172a;}</style></head><body>${bodyHtml}</body></html>`);
+      win.document.close();
+      setTimeout(() => win.print(), 250);
+    });
+    $('regenFromEditBtn').addEventListener('click', async () => {
+      if (!state.lastTranslations.length) return;
+      const outDoc = await PDFLib.PDFDocument.create();
+      const font = await outDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+      const boldFont = await outDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+      for (const item of state.lastTranslations) {
+        appendTranslatedPagesToPdf(outDoc, font, boldFont, `${item.pageLabel} — Traduzione`, item.translatedText);
+      }
+      const bytes = await outDoc.save({ useObjectStreams: true });
+      const base = sanitizeFilename($('outputNameInput').value);
+      triggerDownload(new Blob([bytes], { type: 'application/pdf' }), `${base}_tradotto_modificato.pdf`);
+      showToast('PDF rigenerato dalla traduzione modificata!', 'success');
+    });
+
+    $('processBtn').addEventListener('click', runPipeline);
+
+    async function runPipeline() {
+      const selectedPages = state.pages.filter(p => p.selected);
+      if (!selectedPages.length) return;
+      if (!validateExportRanges()) {
+        showToast('Correggi gli intervalli di divisione prima di procedere.', 'error');
+        return;
+      }
+
+      const opts = {
+        unlock: $('unlockToggle').checked,
+        unlockMode: document.querySelector('input[name="unlockMode"]:checked').value,
+        ocr: $('ocrToggle').checked,
+        ocrLang: $('ocrLang').value,
+        ocrScale: parseFloat($('ocrDpi').value) || 2.0,
+        ocrExportTxt: $('ocrExportTxt').checked,
+        compress: $('compressToggle').checked,
+        compressPreset: COMPRESS_PRESETS[$('compressLevel').value] || COMPRESS_PRESETS.balanced,
+        grayscale: $('grayscaleCheck').checked,
+        translate: $('translateToggle').checked,
+        transOpts: {
+          engine: $('transEngine').value,
+          srcLang: $('transSourceLang').value,
+          tgtLang: $('transTargetLang').value,
+          forceOcr: $('transForceOcr').checked,
+          glossary: $('transGlossaryToggle').checked ? $('transGlossaryInput').value.trim() : '',
+          outputFormat: $('transOutputFormat').value
+        },
+        exportMode: document.querySelector('input[name="exportMode"]:checked').value,
+        outputBase: sanitizeFilename($('outputNameInput').value),
+        everyN: Math.max(1, parseInt($('exportEveryNInput').value, 10) || 1)
+      };
+
+      state.isProcessing = true;
+      state.cancelRequested = false;
+      state.abortController = new AbortController();
+      state.lastTranslations = [];
+      updateActionSummary();
+
+      $('resultBox').classList.remove('visible');
+      $('progressBox').classList.add('visible');
+      $('logBox').innerHTML = '';
+      setProgress(2, 'Preparazione gruppi di esportazione...');
+
+      try {
+        // Raggruppa le pagine secondo la modalità di esportazione
+        const groups = [];
+        if (opts.exportMode === 'merge') {
+          groups.push({ name: `${opts.outputBase}.pdf`, pages: selectedPages });
+        } else if (opts.exportMode === 'single') {
+          selectedPages.forEach((p, i) => {
+            groups.push({ name: `${opts.outputBase}_pag_${String(i + 1).padStart(3, '0')}.pdf`, pages: [p] });
+          });
+        } else if (opts.exportMode === 'ranges') {
+          const parsed = parseRanges($('exportRangesInput').value, selectedPages.length);
+          parsed.groups.forEach((idxs, gIdx) => {
+            groups.push({
+              name: `${opts.outputBase}_parte_${gIdx + 1}.pdf`,
+              pages: idxs.map(i => selectedPages[i])
+            });
+          });
+        } else if (opts.exportMode === 'everyN') {
+          for (let i = 0; i < selectedPages.length; i += opts.everyN) {
+            const slice = selectedPages.slice(i, i + opts.everyN);
+            const partNum = Math.floor(i / opts.everyN) + 1;
+            groups.push({
+              name: `${opts.outputBase}_blocco_${partNum}.pdf`,
+              pages: slice
+            });
+          }
+        } else if (opts.exportMode === 'bySource') {
+          const byFile = new Map();
+          for (const p of selectedPages) {
+            if (!byFile.has(p.fileId)) byFile.set(p.fileId, []);
+            byFile.get(p.fileId).push(p);
+          }
+          for (const [fileId, fPages] of byFile.entries()) {
+            const f = state.files.find(x => x.id === fileId);
+            const cleanBase = sanitizeFilename((f ? f.name : 'file').replace(/\.pdf$/i, ''));
+            groups.push({ name: `${cleanBase}_elaborato.pdf`, pages: fPages });
+          }
+        }
+
+        const totalPagesToProcess = groups.reduce((sum, g) => sum + g.pages.length, 0);
+        let processedCount = 0;
+        const fileMap = new Map(state.files.map(f => [f.id, f]));
+        const pdfLibSourceCache = new Map(); // fileId -> PDFLib.PDFDocument o null
+        const allOcrTextChunks = [];
+        const generatedFiles = []; // { name, bytes }
+
+        // Se OCR attivo, inizializza il worker una sola volta
+        let ocrWorker = null;
+        if (opts.ocr || (opts.translate && opts.transOpts.forceOcr)) {
+          setProgress(5, `Caricamento modello OCR (${opts.ocrLang})...`);
+          ocrWorker = await ensureOcrWorker(opts.ocrLang);
+        }
+
+        // Elabora ciascun gruppo in un PDF separato
+        for (const group of groups) {
+          if (state.cancelRequested) throw new Error('Elaborazione annullata dall\'utente.');
+
+          const outDoc = await PDFLib.PDFDocument.create();
+          let helveticaFont = null;
+          let helveticaBoldFont = null;
+          if (opts.ocr || opts.translate) {
+            helveticaFont = await outDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+            helveticaBoldFont = await outDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+          }
+
+          for (const pageItem of group.pages) {
+            if (state.cancelRequested) throw new Error('Elaborazione annullata dall\'utente.');
+
+            const srcFile = fileMap.get(pageItem.fileId);
+            const totalRot = normalizeAngle(pageItem.origRotation + pageItem.userRotation);
+            const pageLabel = `${srcFile.name} • P.${pageItem.originalPageNum}`;
+            const stepLabel = `Pagina ${processedCount + 1}/${totalPagesToProcess} (${pageLabel})`;
+
+            // Decidi se è possibile copiare i vettori originali o se serve rasterizzazione
+            const forceRaster = opts.ocr
+              || opts.compress
+              || opts.grayscale
+              || (opts.unlock && opts.unlockMode === 'raster')
+              || (opts.translate && opts.transOpts.forceOcr);
+
+            let copiedVector = false;
+            let pageTextForTranslation = '';
+            let pageVpW = 595.28;
+            let pageVpH = 841.89;
+
+            const shouldIncludeOriginal = !(opts.translate && opts.transOpts.outputFormat === 'translated_pdf');
+
+            if (shouldIncludeOriginal && !forceRaster) {
+              try {
+                if (!pdfLibSourceCache.has(srcFile.id)) {
+                  const loadedDoc = await PDFLib.PDFDocument.load(srcFile.bytes, {
+                    ignoreEncryption: opts.unlock
+                  });
+                  pdfLibSourceCache.set(srcFile.id, loadedDoc);
+                }
+                const srcPdfLibDoc = pdfLibSourceCache.get(srcFile.id);
+                if (srcPdfLibDoc) {
+                  setProgress(
+                    5 + Math.round((processedCount / totalPagesToProcess) * 85),
+                    `Copia vettoriale ${stepLabel}...`
+                  );
+                  const [copiedPage] = await outDoc.copyPages(srcPdfLibDoc, [pageItem.originalPageNum - 1]);
+                  copiedPage.setRotation(PDFLib.degrees(totalRot));
+                  const sz = copiedPage.getSize();
+                  pageVpW = sz.width;
+                  pageVpH = sz.height;
+                  outDoc.addPage(copiedPage);
+                  copiedVector = true;
+                }
+              } catch (vecErr) {
+                appendLog(`Copia vettoriale non riuscita per ${srcFile.name}: passo a rigenerazione raster.`);
+                pdfLibSourceCache.set(srcFile.id, null);
+              }
+            }
+
+            // Estrazione testo nativo se serve traduzione e non è forzato OCR
+            if (opts.translate && !opts.transOpts.forceOcr) {
+              const pdfPageNat = await srcFile.pdfJsDoc.getPage(pageItem.originalPageNum);
+              pageTextForTranslation = await extractNativePageText(pdfPageNat);
+            }
+
+            const needsOcrForTrans = opts.translate && (opts.transOpts.forceOcr || pageTextForTranslation.length < 15);
+
+            if ((shouldIncludeOriginal && !copiedVector) || needsOcrForTrans) {
+              const renderScale = opts.compress
+                ? Math.max(opts.compressPreset.scale, (opts.ocr || needsOcrForTrans) ? opts.ocrScale : 0)
+                : ((opts.ocr || needsOcrForTrans) ? opts.ocrScale : 2.0);
+
+              setProgress(
+                5 + Math.round((processedCount / totalPagesToProcess) * 85),
+                `Rendering ${stepLabel}...`
+              );
+
+              const pdfPage = await srcFile.pdfJsDoc.getPage(pageItem.originalPageNum);
+              const vp1 = pdfPage.getViewport({ scale: 1.0, rotation: totalRot });
+              pageVpW = vp1.width;
+              pageVpH = vp1.height;
+              const vpRender = pdfPage.getViewport({ scale: renderScale, rotation: totalRot });
+
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.ceil(vpRender.width);
+              canvas.height = Math.ceil(vpRender.height);
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await pdfPage.render({ canvasContext: ctx, viewport: vpRender }).promise;
+
+              if (opts.grayscale) {
+                applyGrayscaleToCanvas(canvas);
+              }
+
+              // OCR sul canvas già diritto
+              let ocrResultData = null;
+              if ((opts.ocr || needsOcrForTrans)) {
+                if (!ocrWorker) ocrWorker = await ensureOcrWorker(opts.ocrLang);
+                setProgress(
+                  5 + Math.round((processedCount / totalPagesToProcess) * 85),
+                  `OCR in corso — ${stepLabel}...`
+                );
+                appendLog(`OCR ${stepLabel}`);
+                const res = await ocrWorker.recognize(canvas);
+                ocrResultData = res.data;
+                const pageTxt = (ocrResultData.text || '').trim();
+                if (pageTxt) {
+                  allOcrTextChunks.push(`=== ${pageLabel} ===\n${pageTxt}\n`);
+                  if (needsOcrForTrans) pageTextForTranslation = pageTxt;
+                }
+              }
+
+              if (shouldIncludeOriginal && !copiedVector) {
+                let embeddedImg;
+                if (opts.compress) {
+                  const jpgBytes = await canvasToUint8Array(canvas, 'image/jpeg', opts.compressPreset.quality);
+                  embeddedImg = await outDoc.embedJpg(jpgBytes);
+                } else {
+                  const pngBytes = await canvasToUint8Array(canvas, 'image/png', 1.0);
+                  embeddedImg = await outDoc.embedPng(pngBytes);
+                }
+
+                const newPage = outDoc.addPage([vp1.width, vp1.height]);
+                newPage.drawImage(embeddedImg, {
+                  x: 0,
+                  y: 0,
+                  width: vp1.width,
+                  height: vp1.height
+                });
+
+                // Disegna livello di testo invisibile selezionabile (opacity: 0)
+                if (opts.ocr && ocrResultData && Array.isArray(ocrResultData.words)) {
+                  const scaleX = vp1.width / canvas.width;
+                  const scaleY = vp1.height / canvas.height;
+                  for (const w of ocrResultData.words) {
+                    const safeWord = sanitizeForWinAnsi(w.text || '').trim();
+                    if (!safeWord || !w.bbox) continue;
+                    const boxH = Math.max(4, (w.bbox.y1 - w.bbox.y0) * scaleY);
+                    const x = w.bbox.x0 * scaleX;
+                    const y = vp1.height - (w.bbox.y1 * scaleY);
+                    const fontSize = Math.max(4, Math.min(72, boxH * 0.92));
+                    try {
+                      newPage.drawText(safeWord, {
+                        x, y, size: fontSize, font: helveticaFont, opacity: 0
+                      });
+                    } catch (_) {}
+                  }
+                }
+              }
+            }
+
+            // Esegui Traduzione per la pagina corrente
+            if (opts.translate) {
+              setProgress(
+                5 + Math.round((processedCount / totalPagesToProcess) * 85),
+                `Traduzione in corso — ${stepLabel}...`
+              );
+              const translatedText = await translateFullText(
+                pageTextForTranslation,
+                pageLabel,
+                opts.transOpts,
+                state.abortController.signal
+              );
+              state.lastTranslations.push({
+                pageLabel,
+                originalText: pageTextForTranslation,
+                translatedText
+              });
+              if (opts.transOpts.outputFormat === 'bilingual' || opts.transOpts.outputFormat === 'translated_pdf') {
+                appendTranslatedPagesToPdf(
+                  outDoc,
+                  helveticaFont,
+                  helveticaBoldFont,
+                  `${pageLabel} — Traduzione (${LANG_NAMES[opts.transOpts.tgtLang] || opts.transOpts.tgtLang})`,
+                  translatedText,
+                  pageVpW,
+                  pageVpH
+                );
+              }
+            }
+
+            processedCount++;
+            setProgress(
+              5 + Math.round((processedCount / totalPagesToProcess) * 85),
+              `Completata ${processedCount}/${totalPagesToProcess} pagine`
+            );
+            // Cede il controllo al browser per mantenere l'UI fluida
+            await new Promise(r => setTimeout(r, 0));
+          }
+
+          const outBytes = await outDoc.save({ useObjectStreams: true });
+          generatedFiles.push({ name: group.name, bytes: outBytes });
+        }
+
+        // Chiusura worker OCR per liberare memoria
+        if (ocrWorker) {
+          await terminateOcrWorker();
+          appendLog('Worker OCR terminato e memoria liberata.');
+        }
+
+        setProgress(95, 'Generazione file di download...');
+
+        // Calcola dimensione originale totale dei file sorgente usati
+        const usedFileIds = new Set(selectedPages.map(p => p.fileId));
+        const origTotalBytes = state.files
+          .filter(f => usedFileIds.has(f.id))
+          .reduce((sum, f) => sum + f.size, 0);
+
+        const joinedOcrText = allOcrTextChunks.join('\n');
+        state.lastOcrText = joinedOcrText;
+
+        let finalBlob;
+        let finalFilename;
+
+        if (generatedFiles.length === 1 && !(opts.ocr && opts.ocrExportTxt && joinedOcrText)) {
+          finalBlob = new Blob([generatedFiles[0].bytes], { type: 'application/pdf' });
+          finalFilename = generatedFiles[0].name;
+        } else if (generatedFiles.length === 1 && opts.ocr && opts.ocrExportTxt) {
+          // Download diretto del PDF + bottone .txt separato nella schermata risultati
+          finalBlob = new Blob([generatedFiles[0].bytes], { type: 'application/pdf' });
+          finalFilename = generatedFiles[0].name;
+        } else {
+          const zip = new JSZip();
+          for (const gf of generatedFiles) {
+            zip.file(gf.name, gf.bytes);
+          }
+          if (opts.ocr && opts.ocrExportTxt && joinedOcrText) {
+            zip.file(`${opts.outputBase}_ocr.txt`, joinedOcrText);
+          }
+          finalBlob = await zip.generateAsync({ type: 'blob' });
+          finalFilename = `${opts.outputBase}.zip`;
+        }
+
+        state.lastResultBlob = finalBlob;
+        state.lastResultFilename = finalFilename;
+
+        // Statistiche finali
+        const finalBytes = finalBlob.size;
+        const diffPct = origTotalBytes > 0
+          ? (((finalBytes - origTotalBytes) / origTotalBytes) * 100)
+          : 0;
+
+        $('statOrigSize').textContent = formatBytes(origTotalBytes);
+        $('statFinalSize').textContent = formatBytes(finalBytes);
+        const diffEl = $('statDiff');
+        if (diffPct <= 0) {
+          diffEl.textContent = `${diffPct.toFixed(1)}% (risparmio)`;
+          diffEl.className = 'stat-value good';
+        } else {
+          diffEl.textContent = `+${diffPct.toFixed(1)}%`;
+          diffEl.className = 'stat-value warn';
+        }
+        $('statCounts').textContent = `${totalPagesToProcess} pag. / ${generatedFiles.length} PDF`;
+
+        // Mostra anteprima OCR se attivo
+        if (opts.ocr || allOcrTextChunks.length > 0) {
+          $('ocrPreviewWrap').classList.remove('hidden');
+          $('ocrPreviewText').value = joinedOcrText || '(Nessun testo rilevato nelle pagine selezionate)';
+        } else {
+          $('ocrPreviewWrap').classList.add('hidden');
+        }
+
+        // Mostra visualizzatore Traduzione se attivo
+        renderTranslationReport();
+
+        setProgress(100, 'Completato!');
+        $('resultBox').classList.add('visible');
+        triggerDownload(finalBlob, finalFilename);
+        showToast(`Download avviato: ${finalFilename}`, 'success');
+      } catch (err) {
+        console.error(err);
+        appendLog(`ERRORE: ${err.message || err}`);
+        showToast(err.message || 'Errore durante l\'elaborazione.', 'error');
+        await terminateOcrWorker();
+      } finally {
+        state.isProcessing = false;
+        state.abortController = null;
+        updateActionSummary();
+      }
+    }
+
+    function setProgress(pct, label) {
+      $('progressBarFill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      $('progressPercent').textContent = `${Math.round(pct)}%`;
+      $('progressStatus').textContent = label;
+    }
+  </script>
+</body>
+</html>
