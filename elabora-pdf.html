@@ -1481,6 +1481,17 @@
                   <option value="extreme">Estrema (scala 0.9, JPEG 0.35)</option>
                 </select>
               </div>
+              <div>
+                <label class="field-label">Metodo di compressione</label>
+                <label class="check-row">
+                  <input type="radio" name="compressMode" value="images" checked />
+                  Comprimi solo le immagini interne — conserva testo e OCR
+                </label>
+                <label class="check-row">
+                  <input type="radio" name="compressMode" value="raster" />
+                  Rigenera le pagine come immagini — il testo/OCR viene perso
+                </label>
+              </div>
               <label class="check-row">
                 <input type="checkbox" id="grayscaleCheck" />
                 Converti in scala di grigi per ridurre ulteriormente il peso
@@ -3147,6 +3158,97 @@
 
     $('processBtn').addEventListener('click', runPipeline);
 
+    /**
+     * Ricomprime le immagini interne di un documento pdf-lib (JPEG) senza
+     * toccare testo/OCR e struttura: decodifica ogni XObject immagine,
+     * lo ridimensiona secondo il preset e lo sostituisce solo se più leggero.
+     * Restituisce il numero di immagini ricompresse.
+     */
+    async function recompressEmbeddedImages(doc, preset) {
+      const { PDFName, PDFRawStream, PDFNumber } = PDFLib;
+      const maxDim = Math.round(1700 * (preset.scale / 1.5));
+      let done = 0;
+      const seen = new Set();
+      const entries = [];
+      doc.context.enumerateIndirectObjects().forEach(([ref, obj]) => {
+        if (obj instanceof PDFRawStream) entries.push([ref, obj]);
+      });
+      for (const [ref, stream] of entries) {
+        try {
+          const dict = stream.dict;
+          const subtype = dict.get(PDFName.of('Subtype'));
+          if (!subtype || subtype.toString() !== '/Image') continue;
+          if (seen.has(ref.toString())) continue;
+          seen.add(ref.toString());
+          const wObj = dict.get(PDFName.of('Width'));
+          const hObj = dict.get(PDFName.of('Height'));
+          if (!(wObj instanceof PDFNumber) || !(hObj instanceof PDFNumber)) continue;
+          const iw = wObj.asNumber(), ih = hObj.asNumber();
+          if (iw < 64 || ih < 64) continue;
+          const smask = dict.get(PDFName.of('SMask'));
+          if (smask) continue; // maschera di trasparenza: non toccare
+          const bpcObj = dict.get(PDFName.of('BitsPerComponent'));
+          const bpc = bpcObj instanceof PDFNumber ? bpcObj.asNumber() : 8;
+          if (bpc !== 8) continue;
+          const cs = dict.get(PDFName.of('ColorSpace'));
+          const csName = cs ? cs.toString() : '';
+          if (!/DeviceRGB|DeviceGray|ICCBased/.test(csName)) continue;
+          const filter = dict.get(PDFName.of('Filter'));
+          const filterName = filter ? filter.toString() : '';
+          let raw = null;
+          if (/DCTDecode/.test(filterName)) {
+            raw = stream.getContents(); // JPEG già codificato
+          } else if (/FlateDecode/.test(filterName) || !filter) {
+            const decoded = PDFLib.decodePDFRawStream(stream).decode();
+            const channels = /DeviceGray/.test(csName) ? 1 : 3;
+            if (decoded.length < iw * ih * channels) continue;
+            const canvas0 = document.createElement('canvas');
+            canvas0.width = iw; canvas0.height = ih;
+            const ctx0 = canvas0.getContext('2d');
+            const imgData = ctx0.createImageData(iw, ih);
+            for (let i = 0, j = 0; i < iw * ih; i++, j += channels) {
+              const o = i * 4;
+              imgData.data[o] = decoded[j];
+              imgData.data[o + 1] = channels === 1 ? decoded[j] : decoded[j + 1];
+              imgData.data[o + 2] = channels === 1 ? decoded[j] : decoded[j + 2];
+              imgData.data[o + 3] = 255;
+            }
+            ctx0.putImageData(imgData, 0, 0);
+            raw = await canvasToUint8Array(canvas0, 'image/png', 1.0);
+          } else {
+            continue;
+          }
+          const bmp = await createImageBitmap(new Blob([raw]));
+          const scaleF = Math.min(1, maxDim / Math.max(iw, ih));
+          const tw = Math.max(1, Math.round(iw * scaleF));
+          const th = Math.max(1, Math.round(ih * scaleF));
+          const canvas = document.createElement('canvas');
+          canvas.width = tw; canvas.height = th;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, tw, th);
+          ctx.drawImage(bmp, 0, 0, tw, th);
+          if (bmp.close) bmp.close();
+          const jpg = await canvasToUint8Array(canvas, 'image/jpeg', preset.quality);
+          const origSize = stream.getContents().length;
+          if (jpg.length >= origSize) continue; // già più leggera così
+          const newDict = doc.context.obj({
+            Type: 'XObject',
+            Subtype: 'Image',
+            Width: tw,
+            Height: th,
+            ColorSpace: 'DeviceRGB',
+            BitsPerComponent: 8,
+            Filter: 'DCTDecode',
+            Length: jpg.length
+          });
+          doc.context.assign(ref, PDFRawStream.of(newDict, jpg));
+          done++;
+        } catch (e) { /* immagine non gestita: resta originale */ }
+      }
+      return done;
+    }
+
     async function runPipeline() {
       // Pagine orfane (file sorgente rimosso/ricaricato) escluse con avviso:
       // prima causavano "Cannot read properties of undefined (reading 'name')".
@@ -3170,6 +3272,7 @@
         ocrScale: parseFloat($('ocrDpi').value) || 2.0,
         ocrExportTxt: $('ocrExportTxt').checked,
         compress: $('compressToggle').checked,
+        compressMode: (document.querySelector('input[name="compressMode"]:checked') || {}).value || 'images',
         compressPreset: COMPRESS_PRESETS[$('compressLevel').value] || COMPRESS_PRESETS.balanced,
         grayscale: $('grayscaleCheck').checked,
         translate: $('translateToggle').checked,
@@ -3273,7 +3376,7 @@
 
             // Decidi se è possibile copiare i vettori originali o se serve rasterizzazione
             const forceRaster = opts.ocr
-              || opts.compress
+              || (opts.compress && opts.compressMode === 'raster')
               || opts.grayscale
               || (opts.unlock && opts.unlockMode === 'raster')
               || (opts.translate && opts.transOpts.forceOcr);
@@ -3445,6 +3548,15 @@
             await new Promise(r => setTimeout(r, 0));
           }
 
+          if (opts.compress && opts.compressMode === 'images' && !opts.grayscale) {
+            try {
+              const nImg = await recompressEmbeddedImages(outDoc, opts.compressPreset);
+              if (nImg) appendLog(`Compressione immagini interne: ${nImg} immagini ricompresse (testo/OCR conservati).`);
+              else appendLog('Compressione immagini interne: nessuna immagine da ricomprimere (già ottimizzate o assenti).');
+            } catch (e) {
+              appendLog('Compressione immagini interne non riuscita: file salvato senza ricompressione.');
+            }
+          }
           const outBytes = await outDoc.save({ useObjectStreams: true });
           generatedFiles.push({ name: group.name, bytes: outBytes });
         }
