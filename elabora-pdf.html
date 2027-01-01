@@ -1991,6 +1991,49 @@
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
 
+    /**
+     * Converte un canvas in Uint8Array (PNG/JPEG) per l'incorporamento con pdf-lib.
+     * Mancava nella versione originale: la rigenerazione raster (Sblocca/OCR/
+     * Comprimi) falliva con "canvasToUint8Array is not defined".
+     */
+    function canvasToUint8Array(canvas, type = 'image/png', quality = 1.0) {
+      return new Promise((resolve, reject) => {
+        if (canvas.toBlob) {
+          canvas.toBlob(async (blob) => {
+            if (!blob) { reject(new Error('Conversione immagine fallita.')); return; }
+            try { resolve(new Uint8Array(await blob.arrayBuffer())); }
+            catch (e) { reject(e); }
+          }, type, quality);
+        } else {
+          try {
+            const dataUrl = canvas.toDataURL(type, quality);
+            const b64 = dataUrl.split(',')[1] || '';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            resolve(bytes);
+          } catch (e) { reject(e); }
+        }
+      });
+    }
+
+    /**
+     * Converte il canvas in scala di grigi (luminanza Rec. 601), in posto.
+     * Mancava nella versione originale: Comprimi con "scala di grigi"
+     * falliva con "applyGrayscaleToCanvas is not defined".
+     */
+    function applyGrayscaleToCanvas(canvas) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx || !canvas.width || !canvas.height) return;
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const y = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+        d[i] = y; d[i + 1] = y; d[i + 2] = y;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
     function sanitizeFilename(name) {
       return (name || 'documento_elaborato').trim().replace(/[\\/:*?"<>|]+/g, '_') || 'documento_elaborato';
     }
