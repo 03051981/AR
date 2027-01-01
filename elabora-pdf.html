@@ -3148,8 +3148,15 @@
     $('processBtn').addEventListener('click', runPipeline);
 
     async function runPipeline() {
-      const selectedPages = state.pages.filter(p => p.selected);
-      if (!selectedPages.length) return;
+      // Pagine orfane (file sorgente rimosso/ricaricato) escluse con avviso:
+      // prima causavano "Cannot read properties of undefined (reading 'name')".
+      const knownFileIds = new Set(state.files.map(f => f.id));
+      const selectedPages = state.pages.filter(p => p.selected && knownFileIds.has(p.fileId));
+      const orphanCount = state.pages.filter(p => p.selected && !knownFileIds.has(p.fileId)).length;
+      if (!selectedPages.length) {
+        if (orphanCount) showToast('Le pagine selezionate non hanno più un file sorgente: ricarica i PDF e riprova.', 'error');
+        return;
+      }
       if (!validateExportRanges()) {
         showToast('Correggi gli intervalli di divisione prima di procedere.', 'error');
         return;
@@ -3188,6 +3195,7 @@
       $('resultBox').classList.remove('visible');
       $('progressBox').classList.add('visible');
       $('logBox').innerHTML = '';
+      if (orphanCount) appendLog(`Avviso: ${orphanCount} pagine senza file sorgente sono state saltate.`);
       setProgress(2, 'Preparazione gruppi di esportazione...');
 
       try {
