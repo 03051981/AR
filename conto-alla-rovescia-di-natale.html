@@ -798,7 +798,13 @@
             var scaleC = Math.min(w / iwC, h / ihC);
             var dwC = iwC * scaleC, dhC = ihC * scaleC;
             sx = (w - dwC) / 2 + dwC * 0.5;
-            sy = (h - dhC - 90 - bottomPx) + dhC * starYC;
+            /* In verticale l'immagine di Natale è centrata al 68%
+               dell'altezza (vedi .bg-christmas::after), non ancorata
+               in basso come la scena normale: il bagliore deve stare
+               sulla stella cometa dell'immagine, non sotto. */
+            sy = isChristmasMode
+              ? (h - dhC) * 0.68 + dhC * starYC
+              : (h - dhC - 90 - bottomPx) + dhC * starYC;
           } else if (isChristmasMode) {
             /* Schermi più larghi del 16:9: ancoriamo lo sfondo quasi
                in alto, così la stella resta in quadro e si ritaglia
