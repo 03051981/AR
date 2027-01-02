@@ -7,7 +7,7 @@
     <style>
         *{margin:0;padding:0;box-sizing:border-box}
         body{
-            background:linear-gradient(180deg,#a8d8f0 0%,#cdeaf9 55%,#e8f6fd 100%);background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27360%27%20height%3D%27240%27%20viewBox%3D%270%200%20360%20240%27%3E%0A%3Cg%20fill%3D%27%23ffffff%27%20fill-opacity%3D%270.85%27%3E%0A%3Cellipse%20cx%3D%2770%27%20cy%3D%2760%27%20rx%3D%2746%27%20ry%3D%2722%27%2F%3E%3Cellipse%20cx%3D%27105%27%20cy%3D%2748%27%20rx%3D%2734%27%20ry%3D%2720%27%2F%3E%3Cellipse%20cx%3D%2740%27%20cy%3D%2750%27%20rx%3D%2726%27%20ry%3D%2716%27%2F%3E%0A%3Cellipse%20cx%3D%27250%27%20cy%3D%27150%27%20rx%3D%2752%27%20ry%3D%2724%27%2F%3E%3Cellipse%20cx%3D%27292%27%20cy%3D%27136%27%20rx%3D%2736%27%20ry%3D%2721%27%2F%3E%3Cellipse%20cx%3D%27216%27%20cy%3D%27140%27%20rx%3D%2728%27%20ry%3D%2717%27%2F%3E%0A%3Cellipse%20cx%3D%27320%27%20cy%3D%2740%27%20rx%3D%2734%27%20ry%3D%2716%27%2F%3E%3Cellipse%20cx%3D%27345%27%20cy%3D%2731%27%20rx%3D%2724%27%20ry%3D%2714%27%2F%3E%0A%3Cellipse%20cx%3D%27120%27%20cy%3D%27205%27%20rx%3D%2738%27%20ry%3D%2718%27%2F%3E%3Cellipse%20cx%3D%27150%27%20cy%3D%27194%27%20rx%3D%2727%27%20ry%3D%2716%27%2F%3E%0A%3C%2Fg%3E%3C%2Fsvg%3E"),linear-gradient(180deg,#a8d8f0 0%,#cdeaf9 55%,#e8f6fd 100%);background-repeat:repeat;background-size:360px 240px,100% 100%;
+            background:linear-gradient(180deg,#a8d8f0 0%,#cdeaf9 55%,#e8f6fd 100%);background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27360%27%20height%3D%27240%27%20viewBox%3D%270%200%20360%20240%27%3E%0A%3Cg%20fill%3D%27%23ffffff%27%20fill-opacity%3D%270.85%27%3E%0A%3Cellipse%20cx%3D%2770%27%20cy%3D%2760%27%20rx%3D%2746%27%20ry%3D%2722%27%2F%3E%3Cellipse%20cx%3D%27105%27%20cy%3D%2748%27%20rx%3D%2734%27%20ry%3D%2720%27%2F%3E%3Cellipse%20cx%3D%2740%27%20cy%3D%2750%27%20rx%3D%2726%27%20ry%3D%2716%27%2F%3E%0A%3Cellipse%20cx%3D%27250%27%20cy%3D%27150%27%20rx%3D%2752%27%20ry%3D%2724%27%2F%3E%3Cellipse%20cx%3D%27292%27%20cy%3D%27136%27%20rx%3D%2736%27%20ry%3D%2721%27%2F%3E%3Cellipse%20cx%3D%27216%27%20cy%3D%27140%27%20rx%3D%2728%27%20ry%3D%2717%27%2F%3E%0A%3Cellipse%20cx%3D%27320%27%20cy%3D%2740%27%20rx%3D%2734%27%20ry%3D%2716%27%2F%3E%3Cellipse%20cx%3D%27345%27%20cy%3D%2731%27%20rx%3D%2724%27%20ry%3D%2714%27%2F%3E%0A%3Cellipse%20cx%3D%27120%27%20cy%3D%27205%27%20rx%3D%2738%27%20ry%3D%2718%27%2F%3E%3Cellipse%20cx%3D%27150%27%20cy%3D%27194%27%20rx%3D%2727%27%20ry%3D%2716%27%2F%3E%0A%3C%2Fg%3E%3C%2Fsvg%3E"),linear-gradient(180deg,#a8d8f0 0%,#cdeaf9 55%,#e8f6fd 100%);background-repeat:repeat;background-size:360px 240px,100% 100%;animation:nuvole 90s linear infinite;
             font-family:system-ui,sans-serif;
             min-height:100vh;
             display:flex;
@@ -15,6 +15,8 @@
             align-items:flex-start;
             padding:12px;
         }
+        @keyframes nuvole{from{background-position:0 0,0 0}to{background-position:360px 0,0 0}}
+        @media (prefers-reduced-motion:reduce){body{animation:none}}
         .card{
             max-width:1800px;
             width:100%;
